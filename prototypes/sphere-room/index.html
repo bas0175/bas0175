@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sphere Room Prototype</title>
+<style>
+:root{--void:#06090c;--line:#1d2b35;--ink:#dfe7ec;--muted:#8399a8;--warm:#c9a46a;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--display:"Cormorant Garamond",Georgia,serif;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--void);color:var(--ink);height:100%}
+body{font:15px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100%}
+.stage{position:relative;width:min(100vw,calc(100vh * 16 / 9));aspect-ratio:16/9;background:#000;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;inset:0 0 auto 0;display:flex;justify-content:space-between;padding:12px 16px;font:12px var(--mono);pointer-events:none;color:var(--muted);text-shadow:0 1px 2px #000}
+.hint{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:13px var(--mono);color:#dfe7ec;text-shadow:0 1px 3px #000;pointer-events:none}
+.title{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,6,9,.82)}
+.title div{text-align:center;display:grid;gap:10px;max-width:560px;padding:0 20px}
+.title h1{margin:0;font:600 34px var(--display)}
+.title p{margin:0;color:var(--muted)}
+.title button{justify-self:center;margin-top:8px;font:600 15px system-ui;padding:10px 22px;border-radius:6px;border:1px solid #c9a46a;background:#1c150c;color:#f2dcb4;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="gl" width="960" height="540"></canvas>
+  <canvas id="game" width="960" height="540"></canvas>
+  <div class="hud"><span>Prototype · the sphere room</span><span>← → run · Space jump · S stomp · E call · R restart</span></div>
+  <div class="hint" id="hint"></div>
+  <div class="title" id="title"><div><h1>The sphere room</h1><p>A test of a puzzle space for the deep ways. Walk east along the passage.</p><button id="go" type="button">Begin</button></div></div>
+</div>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>
