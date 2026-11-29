@@ -90,6 +90,7 @@ To add, remove or move a line, write a note next to it in [square brackets] and 
 [D051] You: The cave has fallen in. The road to the Assembly is shut.
 [D052] Father: Then there is only the old road, west, through the deep ways. It is long, treacherous, and no one from here has walked it in years.
 [D053] Father: The stores will not last until someone clears that cave. Take this map. Find the Assembly, tell them what has happened, and bring back the light.
+[D060] (no speaker, answered only by M): Your father has told you to take the deep ways. Make haste. Press M to see his map of the deep ways.
 
 [D054] You: Torven asks for your counsel. He says the whole community is struggling for food.
 [D055] Father: Then it is not only us.
@@ -120,6 +121,7 @@ To add, remove or move a line, write a note next to it in [square brackets] and 
 [C016] Go west, through the door behind the outpost.
 [C017] You know this road. There is no map for it.
 [C018] Saved to a file.
+[C019] The light steadies you. Go on.
 
 ## Prompts (the bottom line while playing)
 
@@ -131,6 +133,7 @@ To add, remove or move a line, write a note next to it in [square brackets] and 
 [P006] E strike · Q turn the bell
 [P007] E take the light
 [P008] E strike the great bell
+[P024] Something fell, far ahead. Go and see.
 [P009] Tell your father.
 [P010] Go back to the outpost and tell your father.
 [P011] Go west, through the door behind the outpost.
