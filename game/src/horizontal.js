@@ -390,16 +390,29 @@ export function buildHorizontal(name, D, X) {
 
   // ---------- light wells: openings in the roof, cold light to the floor ----------
   {
-    const beamMat = () => new THREE.ShaderMaterial({ uniforms: { uI: { value: 0 }, uTime: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    const beamMat = (fadeLow = 1e-4) => new THREE.ShaderMaterial({ uniforms: { uI: { value: 0 }, uTime: { value: 0 }, uFadeLow: { value: fadeLow } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-      fragmentShader: 'varying vec2 vUv;uniform float uI,uTime;void main(){float e=smoothstep(0.0,0.5,vUv.x)*smoothstep(1.0,0.5,vUv.x);float v=mix(0.3,1.0,pow(vUv.y,0.8));float f=0.85+0.15*sin(uTime*0.7+vUv.x*9.0);gl_FragColor=vec4(vec3(0.66,0.82,0.9)*e*e*v*f*0.11*uI,1.0);}' });
+      fragmentShader: 'varying vec2 vUv;uniform float uI,uTime,uFadeLow;void main(){float e=smoothstep(0.0,0.5,vUv.x)*smoothstep(1.0,0.5,vUv.x);float v=smoothstep(0.0,uFadeLow,vUv.y)*mix(0.3,1.0,pow(vUv.y,0.8));float f=0.85+0.15*sin(uTime*0.7+vUv.x*9.0);gl_FragColor=vec4(vec3(0.66,0.82,0.9)*e*e*v*f*0.11*uI,1.0);}' });
+    // where a well's light lands: the highest play surface under it (floor, shelf, pillar, ledge, rock). Over a chasm with
+    // nothing beneath, the beam carries on down into the dark and fades, with no pool.
+    const landing = x => {
+      let best = null;
+      const take = (y, a, b) => { if (best === null || y > best.y) best = { y, half: Math.min(x - a, b - x) }; };
+      for (const [a, b] of floors) if (x >= a + 4 && x <= b - 4) take(0, a, b);
+      for (const q of D.plats) if (!q.mush && x >= q.x + 4 && x <= q.x + q.w - 4) take(Y(q.y), q.x, q.x + q.w);
+      for (const o of [...D.pillars, ...D.ledges, ...(D.rocks || []), ...(D.caverocks || []), ...(D.stalag || [])])
+        if (o.y > 150 && x >= o.x + 4 && x <= o.x + o.w - 4) take(Y(o.y), o.x, o.x + o.w);
+      return best;
+    };
+    const CHASM = -420;
     (D.shafts || []).forEach((s, i) => {
-      const top = roof(s.x) + 10, z = -60, m = beamMat(), cyl = new THREE.CylinderGeometry(s.top / 2, s.bot / 2 * 1.2, top, 24, 1, true); cyl.translate(0, top / 2, 0);
-      const beam = new THREE.Mesh(cyl, m); beam.position.set(s.x, 0, z); G.add(beam);
+      const land = landing(s.x), base = land ? land.y : CHASM;
+      const top = roof(s.x) + 10, len = top - base, z = -60, m = beamMat(land ? 1e-4 : .55), cyl = new THREE.CylinderGeometry(s.top / 2, s.bot / 2 * 1.2 * (land ? 1 : 1.25), len, 24, 1, true); cyl.translate(0, len / 2, 0);
+      const beam = new THREE.Mesh(cyl, m); beam.position.set(s.x, base, z); G.add(beam);
       const hole = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: 0xe4f6fc, transparent: true })); hole.rotation.x = Math.PI / 2; hole.scale.set(s.top / 2, s.top / 2 * (s.id === 'oculus' ? 1 : .7), 1); hole.position.set(s.x, top - 2, z); G.add(hole);
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xd8f0fa, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-      const pr = s.id === 'oculus' ? (X.east ? X.east.circle.r * 2.2 : s.bot * 1.5) : s.bot * 1.4; pool.rotation.x = -Math.PI / 2; pool.scale.set(pr, pr * .8, 1); pool.position.set(s.x, 1.5, z + 30); G.add(pool);
-      const motes = driftPoints(Array.from({ length: 22 }, () => ({ x: s.x + (R() - .5) * s.bot * .6, u: R(), z: z + (R() - .5) * s.bot * .4, ph: R() * 6, sp: .015 + R() * .02, s: 1.4 + R() * 1.4, a: .7 })), { color: [.85, .94, .98], y0: 0, y1: top, sway: 6, rise: false, alpha: .55 });
+      const pr = s.id === 'oculus' ? (X.east ? X.east.circle.r * 2.2 : s.bot * 1.5) : s.bot * 1.4; const pw = land ? Math.min(pr, land.half * 2.2) : pr; pool.rotation.x = -Math.PI / 2; pool.scale.set(pw, pw * .8, 1); pool.position.set(s.x, base + 1.5, z + 30); pool.visible = !!land; G.add(pool);
+      const motes = driftPoints(Array.from({ length: 22 }, () => ({ x: s.x + (R() - .5) * s.bot * .6, u: R(), z: z + (R() - .5) * s.bot * .4, ph: R() * 6, sp: .015 + R() * .02, s: 1.4 + R() * 1.4, a: .7 })), { color: [.85, .94, .98], y0: base, y1: top, sway: 6, rise: false, alpha: .55 });
       trackGlow(motes.material); G.add(motes);
       w.updates.push((t, o) => { const I = o.shaftI ? o.shaftI[i] ?? s.base : s.base; m.uniforms.uI.value = I; m.uniforms.uTime.value = t; hole.material.opacity = .45 + .55 * I; pool.material.opacity = .55 * I; motes.material.uniforms.uAlpha.value = .55 * I; });
       if (s.id === 'oculus') {   // the Assembly's hanging orb lamp over the rite (from the reference painting)
@@ -413,7 +426,7 @@ export function buildHorizontal(name, D, X) {
         w.updates.push((t, o) => { const I = o.shaftI ? o.shaftI[i] ?? s.base : s.base; orbM.emissiveIntensity = .4 + 2.4 * I; halo.material.opacity = .25 + .7 * I; });
         addLight(w, { kind: 'point', x: s.x, y: oy, z: z + 40, color: 0xfff0dc, dist: 700, decay: 1.2, weight: 3, I: (t, o) => 600 + 2200 * (o.shaftI ? o.shaftI[i] ?? s.base : s.base) });
       }
-      addLight(w, { kind: 'spot', x: s.x, y: top, z, ty: 0, color: 0xcfe3ee, dist: top * 2.2, decay: 1.5, angle: Math.atan2(s.bot * .9, top), weight: 1, I: (t, o) => 3.2e4 * (o.shaftI ? o.shaftI[i] ?? s.base : s.base) });
+      addLight(w, { kind: 'spot', x: s.x, y: top, z, ty: base, color: 0xcfe3ee, dist: top * 2.2, decay: 1.5, angle: Math.atan2(s.bot * .9, top), weight: 1, I: (t, o) => 3.2e4 * (o.shaftI ? o.shaftI[i] ?? s.base : s.base) });
     });
   }
 
