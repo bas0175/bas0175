@@ -270,12 +270,12 @@ export function buildHorizontal(name, D, X) {
           const lx = x + aw * (i ? .2 : .8), ly = 92, lz = z0 - L * .45;
           const orb = new THREE.Mesh(new THREE.SphereGeometry(4.5, 16, 12), lampOrb); orb.position.set(lx, ly, lz); G.add(orb);
           const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd7a0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .8 })); glow.position.set(lx, ly, lz + 4); glow.scale.set(28, 28, 1); G.add(glow);
-          addLight(w, { kind: 'point', x: lx, y: ly, z: lz + 30, color: 0xffa860, dist: 380, decay: 1.4, weight: .9, I: t => 280 * (.92 + .08 * Math.sin(t * 2.1 + i)) });
+          addLight(w, { kind: 'point', x: lx, y: ly, z: lz + 30, color: 0xffa860, dist: 380, decay: 1.4, weight: .9, I: (t, o) => 280 * (1 + 2.4 * (o.homeGlow || 0)) * (.92 + .08 * Math.sin(t * 2.1 + i)) });
         }
       });
       // behind the windows, a warm room light
       WIN.forEach(([x, ww, wh], i) => { const gl = new THREE.Mesh(new THREE.PlaneGeometry(ww * 2.4, wh * 1.8), new THREE.MeshBasicMaterial({ map: glowTex, color: i % 2 ? 0xffc890 : 0xffb070, transparent: true, opacity: i === 2 ? .35 : .7, blending: THREE.AdditiveBlending, depthWrite: false }));
-        gl.position.set(x + ww / 2, 250 + wh / 2, -246); G.add(gl);
+        gl.position.set(x + ww / 2, 250 + wh / 2, -246); G.add(gl); const op = gl.material.opacity; w.updates.push((t, o) => { const g = o.homeGlow || 0; gl.material.opacity = Math.min(1, op * (1 + 2.5 * g)); gl.scale.setScalar(1 + .35 * g); });
         box(ww + 40, wh + 40, 10, x + ww / 2, 250 + wh / 2, -262); });   // the room's back wall, close behind
       G.add(new THREE.Mesh(mergeSafe(inner), masonryMat(0, 0x8a98a4)));
       E.arches.forEach(([x, aw]) => { const s = new THREE.Shape(), hh = 110, top = hh + aw * .45; s.moveTo(0, 0); s.lineTo(0, hh); s.quadraticCurveTo(0, top, aw / 2, top); s.quadraticCurveTo(aw, top, aw, hh); s.lineTo(aw, 0); s.closePath();
@@ -382,7 +382,7 @@ export function buildHorizontal(name, D, X) {
       const orb = new THREE.Mesh(new THREE.SphereGeometry(6, 20, 14), orbMat); orb.position.set(lx, Y(318), -60); G.add(orb);
       const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd7a0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.set(lx, Y(318), -50); f.scale.set(30, 30, 1); G.add(f); flames.push({ f, i });
       const fl = (t) => .85 + .15 * Math.sin(t * 3.1 + i * 1.7) * Math.sin(t * 1.3 + i);
-      addLight(w, { kind: 'point', x: lx, y: Y(318), z: -10, color: 0xffa860, dist: 380, decay: 1.35, weight: 1.4, I: t => 420 * fl(t) });
+      const home = X.east && lx < 1150; addLight(w, { kind: 'point', x: lx, y: Y(318), z: -10, color: 0xffa860, dist: 380, decay: 1.35, weight: 1.4, I: (t, o) => 420 * fl(t) * (home ? 1 + 2 * (o.homeGlow || 0) : 1) });
     });
     if (posts.length) mergeAdd(posts, masonryMat(1, 0x8fa0ac));
     w.updates.push(t => flames.forEach(({ f, i }) => { const k = .85 + .15 * Math.sin(t * 3.1 + i * 1.7) * Math.sin(t * 1.3 + i); f.material.opacity = k; f.scale.setScalar(26 + 5 * k); }));
@@ -477,6 +477,10 @@ export function buildHorizontal(name, D, X) {
     const dm = driftPoints(dust, { color: [.7, .8, .88], y0: 0, y1: 380, sway: 18, alpha: .3 }); trackGlow(dm.material); G.add(dm);
   }
 
+  // the light she carries home: v31 sends its place each frame as o.carry
+  { const L = { kind: 'point', x: -1e6, y: 0, z: 40, color: 0xffb86a, dist: 560, decay: 1.25, weight: 6, I: (t, o) => o.carry ? 900 * (.94 + .06 * Math.sin(t * 2.3)) : 0 };
+    addLight(w, L); const Lc = w.lights[w.lights.length - 1];
+    w.updates.push((t, o) => { if (o.carry) { Lc.x = o.carry.x; Lc.y = w.mapY(o.carry.y); } }); }
   // the spirit cat's light (a test; v31 sends its place each frame as o.cat)
   { const L = { kind: 'point', x: -1e6, y: 0, z: 34, color: 0x8f82ff, dist: 420, decay: 1.3, weight: 4, I: (t, o) => o.cat ? 520 * o.cat.a * (.92 + .08 * Math.sin(t * 3.1)) : 0 };
     addLight(w, L); const Lr = w.lights[w.lights.length - 1];

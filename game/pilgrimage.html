@@ -553,7 +553,8 @@ const SYNTH={
   'checkpoint'(p,t){const o=A.out(0,.07,1.3);A.tone(o,t,PENTA[4]*2,1.6,1,.01);A.tone(o,t+.12,PENTA[0]*4,1.8,.7,.01);},
   'fall'(p,t){const o=A.out(0,.25,1.2);A.noise(o,t,.9,900,.7,.02,120,'lowpass');},
   'item.gather'(p,t){const {pan,gain}=A.pos(ALTAR.x);const o=A.out(pan,gain*.12,1.3);[0,4,7].forEach((d,i)=>A.tone(o,t+i*.12,PENTA[d%PENTA.length]*2,2.2,1,.01));},
-  'item.deliver'(p,t){const o=A.out(0,.1,1.4);[0,2,4,5].forEach((d,i)=>A.tone(o,t+i*.18,PENTA[d]*2,2.6,1,.01));},
+  'item.deliver'(p,t){const o=A.out(0,.1,1.4);[0,2,4,5].forEach((d,i)=>A.tone(o,t+i*.18,PENTA[d]*2,2.6,1,.01));
+    const c=A.out(0,.07,1.6),t2=t+.85;[[110,5,.9],[220,4.5,.6],[329.63,4.2,.45],[440,4,.4],[554.37,3.6,.22]].forEach(([f,d,a])=>A.tone(c,t2,f,d,a,.08));},
   'gate.open'(p,t){const {pan,gain}=A.pos(DOORG.x);A.noise(A.out(pan,gain*.9,1),t,3.4,110,.7,.4,null,'lowpass');},
   'response.wrong'(p,t){const o=A.out(0,.12,1);A.tone(o,t,PENTA[0]*.5,.5,.8,.02);A.tone(o,t,PENTA[0]*.5*1.06,.5,.8,.02);},
   'response.complete'(p,t){const {pan,gain}=A.pos(PANEL_X);const o=A.out(pan,gain*.06,1.2);(p.pitches||[]).forEach((f,i)=>A.tone(o,t+i*.06,f*2,1.4,1,.01));},
@@ -688,11 +689,15 @@ function load3D(name){if(!window.World3D||!World3D.ready())return;const D=name==
   arches:[[40,150],[700,110]],walls:[[1180+BX,1010],[4010+RD,480]],gateInscr:[3930+RD,560],circle:CIRCLE,bellZone:[1100+BX,1180+BX+1010],gateZone:[3900+RD,4520+RD],rubble:RUBBLE,halls:[[4690+RD,124,206],[5370+RD,146,226]],gallery:[5000+RD,150,250,96],stream:[560,1150],
   lintels:[[DOOR1.x+DOOR1.w/2,DOOR1.y],[DOOR1W.x+DOOR1W.w/2,DOOR1W.y],[DOORG.x+DOORG.w/2,DOORG.y],[DOOR2.x+DOOR2.w/2,DOOR2.y]]}});}
 let SHK=null;
+// the camera leads the way she faces: she sits 42% from the left walking east, 58% walking west, so she sees as far ahead either way
+let camLead=.42;
+function updateCamLead(dt){camLead+=((player.face<0?.58:.42)-camLead)*Math.min(1,dt*1.1);}
 function draw3D(t){
   const rs=t-(state.rumbleT||-99),shk=rs>0&&rs<7.5?Math.sin(Math.PI*rs/7.5)*(rs>1.4&&rs<5.6?3.2:1.2):0;
   SHK=shk?[(Math.random()-.5)*shk,(Math.random()-.5)*shk]:null;
   const vs=state.inShaft?(VS===DESCENT?'descent':'shaft'):null;if(vs)World3D.loadVertical(vs,VS);
-  World3D.frame({loop:state.loop,world:vs||WORLD,camX,camY:vs?shaftCamY:0,t,shake:SHK?[-SHK[0],-SHK[1]]:null,shaftI:vs?null:SHAFTS.map(shaftI),nearBell:!vs&&WORLD==='west'&&nearGroveBell(),rubble:!vs&&WORLD==='east'&&state.loop===3?(rubbleUp()?2:1):0,cat:!vs&&CAT_ON&&WORLD==='west'&&cat.vis>0?{x:cat.x,y:cat.y,a:cat.vis}:null});
+  World3D.frame({loop:state.loop,world:vs||WORLD,camX,camY:vs?shaftCamY:0,t,shake:SHK?[-SHK[0],-SHK[1]]:null,shaftI:vs?null:SHAFTS.map(shaftI),nearBell:!vs&&WORLD==='west'&&nearGroveBell(),rubble:!vs&&WORLD==='east'&&state.loop===3?(rubbleUp()?2:1):0,cat:!vs&&CAT_ON&&WORLD==='west'&&cat.vis>0?{x:cat.x,y:cat.y,a:cat.vis}:null,
+    carry:!vs&&state.carrying?{x:player.x+player.w/2+player.face*12,y:player.y+40,a:1}:null,homeGlow:state.homeGlow||0});
 }
 let vignette;
 function resize(){
@@ -1073,7 +1078,9 @@ function loadWorld(name){
   buildFigures();load3D(name);
 }
 const inCave=x=>CAVES.some(([a,b])=>x>=a&&x<b);
-function shaftI(s){if(s.id==='oculus')return .3+.7*ritual.light;if(s.id==='outpost')return s.base+.12*(state.loop-1);if(s.id==='alcove')return state.door2Open&&!state.gathered?.75:s.base;return s.base;}
+function shaftI(s){const near=state.carrying&&!state.inShaft?.5*clamp(1-Math.abs(s.x-player.x-player.w/2)/480,0,1):0;   // the light she carries wakes the wells she passes
+  return Math.min(1,shaftI0(s)+near);}
+function shaftI0(s){if(s.id==='oculus')return .3+.7*ritual.light;if(s.id==='outpost')return s.base+.12*(state.loop-1)+.45*(state.homeGlow||0);if(s.id==='alcove')return state.door2Open&&!state.gathered?.75:s.base;return s.base;}
 function solids(){
   if(state.inShaft)return VS.solids;
   const s=[{x:WORLD_W-20,y:0,w:100,h:H},...LEDGES,...ROCKS,...PILLARS,...CAVEROCKS,...STALAG,...LOWCEIL];
@@ -1109,7 +1116,7 @@ function resetLoop(){
   state.story={};state.stores=false;state.graceUntil=nowS()+1;
   Object.assign(player,{x:300,y:GROUND-84,vx:0,vy:0,onGround:true,face:1});
   buildStones();phrase=null;buildCall();A.voiceStopAll();
-  Object.assign(state,{door1Open:false,door1WOpen:true,liftW:1,returnBells:false,talked:{},door2Open:false,gateOpen:false,lift1:0,lift2:0,liftG:0,carrying:false,gathered:false,lives:LIVES,captionUntil:0,loopT0:nowS(),zone:'outpost',cpHome:{}});
+  Object.assign(state,{door1Open:false,door1WOpen:true,liftW:1,returnBells:false,talked:{},door2Open:false,gateOpen:false,lift1:0,lift2:0,liftG:0,carrying:false,gathered:false,lives:LIVES,captionUntil:0,loopT0:nowS(),zone:'outpost',cpHome:{},delivering:null,homeGlow:0});glowLizards=[];
   renderLives();
   Object.assign(ritual,{active:false,done:false,doneAt:0,cycle:0,m:0,n:0,results:[],light:.35,intoning:false});
   A.intoneStop();buildFigures();A.setSpace('outpost');
@@ -1307,8 +1314,8 @@ function arriveFromWest(){
     state.arrivalTalk=true;},1300);   // Torven walks over first; he speaks once he is beside her (see update)
 }
 function setback(why){
-  state.lives--;renderLives();
-  if(state.lives<=0){restartJourney();return;}
+  if(!state.carrying){state.lives--;renderLives();   // carrying the light home, a fall costs no life: she goes back to the start of the stretch
+  if(state.lives<=0){restartJourney();return;}}
   const sec=SECTIONS.find(q=>player.x>=q.x0&&player.x<q.x1)||SECTIONS[0],home=state.carrying||WORLD==='west';
   let hx=home?sec.home:sec.out;const bw=WORLD==='west'&&WEST_DATA&&WEST_DATA.barrier;if(bw&&player.x<bw.x&&hx>bw.x)hx=bw.exit;
   Object.assign(player,{x:hx,y:GROUND-player.h-120,vx:0,vy:0,face:home?-1:1});state.graceUntil=nowS()+1.5;state.freezeUntil=nowS()+.45;jumpQueued=false;
@@ -1349,7 +1356,7 @@ function updateGuard(){
   const g=WORLD==='east'&&figs.find(f=>f.guard);if(!g)return;const d=player.x+player.w/2-g.x,t=nowS();
   if(Math.abs(d)>4)g.f=d>0?1:-1;   // he always faces her
   if(!state.returnBells||state.door1WOpen){guard.opening=false;return;}
-  if(!guard.opening&&Math.abs(d)<170){guard.opening=true;guard.at=t;log('guard.greet',{x:Math.round(g.x)},'world');openDialog(GATE_LINES[state.loop]||GATE_LINES[1]);}
+  if(!guard.opening&&Math.abs(d)<170){guard.opening=true;guard.at=t;log('guard.greet',{x:Math.round(g.x)},'world');if(!state.talked.guard){state.talked.guard=1;openDialog(GATE_LINES[state.loop]||GATE_LINES[1]);}}
   if(guard.opening){
     if(t-guard.at>1.6){state.door1WOpen=true;guard.opening=false;A.fire('threshold.open',{x:DOOR1W.x,via:'gatekeeper'},'world');}}
 }
@@ -1435,6 +1442,44 @@ function renderDinner(t){
     ctx.restore();}
   ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
 }
+/* The delivery: once her father has spoken she sets the light on the shelf beside the others; it settles there, a cadence
+   sounds, and the outpost brightens (windows, lamps, its light well) before the cycle closes. */
+const DELIVER_FLY=1.5,DELIVER_HOLD=4.2;
+function updateDelivery(t){const D=state.delivering,k=t-D.t0;state.freezeUntil=t+.2;
+  if(k>=DELIVER_FLY&&!D.landed){D.landed=1;state.delivered++;A.fire('item.deliver',{cycle:state.loop,total:state.delivered,stores:!!state.stores},'world');}
+  if(D.landed)state.homeGlow=clamp((k-DELIVER_FLY)/1.8,0,1);
+  if(k>=DELIVER_FLY+DELIVER_HOLD){state.delivering=null;beginReturn();}
+  camX=lerp(camX,clamp((SHELF_X+player.x)/2-W*.5,0,WORLD_W-W),.05);}
+function drawDelivery(t){const D=state.delivering;if(!D||WORLD!=='east')return;const k=(t-D.t0)/DELIVER_FLY;
+  if(k<0){shard(D.from.x-camX,D.from.y+Math.sin(t*3)*1.2,1.35,1);return;}
+  if(k<1){const e=k*k*(3-2*k),tx=SHELF_X-24+state.delivered*22,ty=318,x=lerp(D.from.x,tx,e),y=lerp(D.from.y,ty,e)-Math.sin(Math.PI*e)*70;shard(x-camX,y,1.35+.3*Math.sin(Math.PI*e),1);return;}
+  const g=state.homeGlow||0,x=SHELF_X-24+(state.delivered-1)*22-camX;   // the new light flares as it settles
+  ctx.save();ctx.globalCompositeOperation='lighter';const r=40+70*g,gr=ctx.createRadialGradient(x,318,1,x,318,r);gr.addColorStop(0,`rgba(255,190,110,${.35*(1.2-g)})`);gr.addColorStop(1,'rgba(255,190,110,0)');ctx.fillStyle=gr;ctx.fillRect(x-r,318-r,2*r,2*r);ctx.restore();}
+function drawHomeGlow(){const g=state.homeGlow||0;if(!g||WORLD!=='east')return;const x=(SHELF_X+FATHER_X)/2-camX,y=300,r=520;   // warm light over the outpost once the light is home
+  ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(x,y,10,x,y,r);gr.addColorStop(0,`rgba(255,175,95,${.16*g})`);gr.addColorStop(1,'rgba(255,175,95,0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore();}
+function drawCarryHalo(t){if(!state.carrying||state.inShaft)return;const x=player.x+player.w/2+player.face*14-camX,y=player.y+player.h-46,r=150+8*Math.sin(t*2.3);
+  ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'rgba(255,180,100,.22)');g.addColorStop(.4,'rgba(255,170,90,.08)');g.addColorStop(1,'rgba(255,170,90,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore();}
+
+/* Blue lizards: on the way home only, while she carries the light. Small glowing blue cousins of the shaft's lizard that
+   scurry along the floor and pass her by. Harmless; they slip away down a crack or off into the dark. */
+let glowLizards=[],glowLizardNext=0;
+function lizardGround(x){let best=null;for(const s of solids())if(x>=s.x&&x<=s.x+s.w&&s.y>=290&&s.h<=320&&(best===null||s.y<best))best=s.y;return best;}
+function updateGlowLizards(dt,t){
+  if(!(WORLD==='east'&&state.carrying&&!state.inShaft)){glowLizards.forEach(z=>z.fade=true);}
+  else if(t>glowLizardNext&&glowLizards.length<2){glowLizardNext=t+5+Math.random()*7;
+    const ahead=player.face<0?-1:1,x=ahead<0?camX-30:camX+W+30,y=lizardGround(x);   // it comes from ahead of her and runs past
+    if(y!==null)glowLizards.push({x,y,dir:-ahead,sp:85+Math.random()*45,a:0,fade:false,ph:Math.random()*6});}
+  for(const z of glowLizards){z.x+=z.dir*z.sp*dt;const gy=lizardGround(z.x+z.dir*8);
+    if(gy===null)z.fade=true;else z.y+=(gy-z.y)*Math.min(1,dt*9);
+    z.a=z.fade?z.a-dt*2:Math.min(1,z.a+dt*2);}
+  glowLizards=glowLizards.filter(z=>z.a>0&&z.x>camX-200&&z.x<camX+W+200);}
+function drawGlowLizards(t){for(const z of glowLizards){const x=z.x-camX,y=z.y;if(x<-40||x>W+40)continue;
+  ctx.save();ctx.globalAlpha=z.a;const g=ctx.createRadialGradient(x,y-5,1,x,y-5,36);g.addColorStop(0,'rgba(90,185,255,.55)');g.addColorStop(1,'rgba(90,185,255,0)');ctx.fillStyle=g;ctx.fillRect(x-38,y-42,76,76);
+  const w=Math.sin(t*16+z.ph)*2;ctx.translate(x,y-4);ctx.scale(z.dir,1);ctx.fillStyle='#62c4ff';ctx.strokeStyle='#cfeeff';ctx.lineWidth=.8;
+  ctx.beginPath();ctx.ellipse(0,0,9,3.2,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(10,-.6,3.6,2.4,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-8,0);ctx.quadraticCurveTo(-16,2+w,-23,-1-w);ctx.lineWidth=1.8;ctx.strokeStyle='#62c4ff';ctx.stroke();
+  ctx.lineWidth=1.2;[[-4,1],[5,1]].forEach(([lx],i)=>{const sw=(i?-w:w)*.8;ctx.beginPath();ctx.moveTo(lx,1);ctx.lineTo(lx+sw,4);ctx.moveTo(lx,-1);ctx.lineTo(lx-sw,-4.5);ctx.stroke();});
+  ctx.fillStyle='#eaf8ff';ctx.fillRect(11.5,-1.6,1.1,1.1);ctx.restore();}}
 function beginReturn(){
   state.mode='transition';stopIntone();A.voiceStopAll();log('loop.complete',{loop:state.loop},'world');
   setTimeout(()=>document.getElementById('fade').classList.add('on'),1600);
@@ -1453,7 +1498,7 @@ function update(dt){
   const t=nowS();
   if(state.dying){updateDying(dt);return;}
   if(state.inShaft){shaftUpdate(dt);return;}
-  movePlayer(dt);
+  movePlayer(dt);updateCamLead(dt);updateGlowLizards(dt,t);
   const z=zoneAt(player.x+player.w/2);
   if(z!==state.zone){if(z==='cave'&&!state.cpHome.caveSeen){state.cpHome.caveSeen=1;caption('The deep cave. The roof hangs low in places.',5);}state.zone=z;log('zone.enter',{zone:z},'world');A.setSpace(z);updateHud();}
   if(phrase&&!stones.some(s=>amp(s,t)>AUDIBLE))breakPhrase('silence');
@@ -1464,6 +1509,8 @@ function update(dt){
   A.waterfall();
   if(state.gateOpen)state.liftG=Math.min(1,state.liftG+dt/2.6);
   // creatures
+  for(const c of CREATURES){const q=creaturePos(c,t),dx=q.x-(player.x+player.w/2),want=state.carrying&&Math.abs(dx)<300?1:0;
+    if(want&&!c.shy)c.away=dx>=0?1:-1;c.shy=clamp((c.shy||0)+(want?dt*2.2:-dt*.6),0,1);}
   {const pc={x:player.x+player.w/2,y:player.y+player.h*.5};let nearest=1e9,np=null;
     for(const c of creaturePositions(t)){const d=Math.hypot(c.x-pc.x,(c.y-pc.y)*.8);if(d<nearest){nearest=d;np=c;}}
     A.creature(np?np.x:0,nearest);
@@ -1490,13 +1537,15 @@ function update(dt){
   if(state.arrivalTalk){const g=torvenFig();if(g&&!g.walking&&Math.abs(player.x+player.w/2-g.x)<110&&(g.greeted||Math.abs(player.x+player.w/2-g.x)<70)){state.arrivalTalk=false;arrivalTalk();return;}}
   if(state.gateOpen&&Math.abs(player.x+player.w/2-torvenPos())<70){const key=state.carrying?'home':'out';
     if(!state.talked[key]){state.talked[key]=1;openDialog(torvenLines(key));log('dialog.torven',{leg:key},'world');return;}}
-  if(state.carrying&&Math.abs(player.x+player.w/2-FATHER_X)<50){state.carrying=false;state.delivered++;A.fire('item.deliver',{cycle:state.loop,total:state.delivered,stores:!!state.stores},'world');
-    openDialog(state.loop===2&&!state.stores?[{who:'You',text:'Torven asks for your counsel. He says the whole community is struggling for food.'},{who:'Father',text:'Then it is not only us.'},{who:'Father',text:'Rest now. I will think on what to tell him.'}]:state.stores?[{who:'Father',text:'You came back. And with stores.'},{who:'Father',text:'Rest now. The light is home, and so are you.'}]:[{who:'Father',text:'You have brought the light home.'}],()=>beginReturn());return;}
+  if(state.delivering){updateDelivery(t);return;}
+  if(state.carrying&&Math.abs(player.x+player.w/2-FATHER_X)<50){state.carrying=false;
+    state.delivering={t0:1e9,from:{x:player.x+player.w/2+player.face*14,y:player.y+player.h-46}};player.vx=0;
+    openDialog(state.loop===2&&!state.stores?[{who:'You',text:'Torven asks for your counsel. He says the whole community is struggling for food.'},{who:'Father',text:'Then it is not only us.'},{who:'Father',text:'Rest now. I will think on what to tell him.'}]:state.stores?[{who:'Father',text:'You came back. And with stores.'},{who:'Father',text:'Rest now. The light is home, and so are you.'}]:[{who:'Father',text:'You have brought the light home.'}],()=>{state.delivering.t0=nowS();player.face=SHELF_X<player.x?-1:1;});return;}
   if(state.zone==='outpost'&&Math.random()<dt*.5*state.loop)A.drip(170+Math.random()*890);
   }
   if((state.zone==='cave'||(WORLD==='west'&&inCave(player.x)))&&Math.random()<dt*(A.drips.length?.75:1.4))A.drip(player.x+(Math.random()-.5)*700);
   nearStone=findNearStone();
-  camX=lerp(camX,clamp(player.x+12-W*.42,0,WORLD_W-W),.12);
+  camX=lerp(camX,clamp(player.x+12-W*camLead,0,WORLD_W-W),.12);
   setHint(t);
 }
 function setHint(t){
@@ -1546,7 +1595,8 @@ function drawShards(t){
 // The waterfall: falls from the roof through the chasm between the two shelves.
 let darkC=null;
 // Glowing creatures: they drift back and forth along a path. Leave them be and they pass; touch one and you are set back.
-function creaturePos(c,t){const u=.5-.5*Math.cos(t*c.sp+c.ph);return {x:c.x0+(c.x1-c.x0)*u,y:c.y+Math.sin(t*1.25+c.ph*1.7)*c.amp+Math.sin(t*5+c.ph)*4,dir:Math.sin(t*c.sp+c.ph)>=0?1:-1};}
+function creaturePos(c,t){const u=.5-.5*Math.cos(t*c.sp+c.ph),k=c.shy||0;   // shy (0..1): it rises away from the light she carries home
+  return {x:c.x0+(c.x1-c.x0)*u+k*(c.away||0)*70,y:c.y+Math.sin(t*1.25+c.ph*1.7)*c.amp*(1-.5*k)+Math.sin(t*5+c.ph)*4-k*135,dir:Math.sin(t*c.sp+c.ph)>=0?1:-1};}
 function creaturePositions(t){return CREATURES.map(c=>creaturePos(c,t));}
 function drawCreatures(t){
   CREATURES.forEach((c,i)=>{const p=creaturePos(c,t),x=p.x-camX;if(x<-80||x>W+80)return;
@@ -1564,7 +1614,8 @@ function drawCaveDark(t){
   const hole=(x,y,r,a)=>{const g=d.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');d.fillStyle=g;d.fillRect(x-r,y-r,2*r,2*r);};
   hole(cx-camX,player.y+34,235,.96);
   if(CAT_ON&&cat.vis>0)hole(cat.x-camX,cat.y-12,200,.9*cat.vis);   // the spirit cat's light
-  if(state.carrying)hole(cx-camX+player.face*9,player.y+40,260,.9);
+  if(state.carrying)hole(cx-camX+player.face*9,player.y+40,330,.97);
+  glowLizards.forEach(z=>{const x=z.x-camX;if(x>-60&&x<W+60)hole(x,z.y-6,60,.7*z.a);});
   creaturePositions(t).forEach(c=>{const x=c.x-camX;if(x>-100&&x<W+100)hole(x,c.y,80,.85);});
   CRYSTALS.forEach((c,i)=>{const P=World3D.crystalScreen(WORLD,i);if(!P)return;const [x,y]=P;if(x>-120&&x<W+120)hole(x,y,75,.75+.15*Math.sin(t*1.6+i));});
   ctx.drawImage(darkC,0,0,W,H);
@@ -1849,7 +1900,7 @@ function render(){
   drawFigures(t);
   if(WORLD==='east'){drawDoor(DOOR1,state.lift1);drawDoor(DOOR1W,state.liftW);drawDoor(DOORG,state.liftG);drawDoor(DOOR2,state.lift2);drawCircle(t);drawScore(t);drawShards(t);
     stones.forEach(s=>drawStone(s,t));}
-  drawCreatures(t);drawPlayer();if(state.carrying&&!state.inShaft)shard(player.x+player.w/2+player.face*14-camX,player.y+player.h-46+Math.sin(t*3)*1.2,1,1);drawSung(t);
+  drawCreatures(t);drawGlowLizards(t);drawCarryHalo(t);drawHomeGlow();drawPlayer();if(state.carrying&&!state.inShaft)shard(player.x+player.w/2+player.face*14-camX,player.y+player.h-46+Math.sin(t*3)*1.2,1.35,1);drawDelivery(t);drawSung(t);
   drawCaveDark(t);drawCat(t);
   if(WORLD==='west'){drawWallMass();if(WEST_DATA.barrier&&player.x+player.w/2>WEST_DATA.barrier.x)drawShaftMouth(t);}
   ctx.restore();
@@ -1906,7 +1957,7 @@ document.getElementById('startBtn').onclick=()=>start();
 /* ---------- testing: jump straight to a scene ---------- */
 function groundAt(x){let best=null;for(const s of solids())if(x>=s.x&&x<=s.x+s.w&&s.y>CEIL+40&&(best===null||s.y<best))best=s.y;
   for(const q of PLATS)if(x>=q.x&&x<=q.x+q.w&&(best===null||q.y<best))best=q.y;return best??GROUND;}
-function placeAt(x,face=1){Object.assign(player,{x,y:groundAt(x+player.w/2)-player.h,vx:0,vy:0,onGround:true,face,mantle:null});
+function placeAt(x,face=1){camLead=face<0?.58:.42;Object.assign(player,{x,y:groundAt(x+player.w/2)-player.h,vx:0,vy:0,onGround:true,face,mantle:null});
   camX=clamp(player.x+12-W*.42,0,WORLD_W-W);state.zone=WORLD==='west'?'west':zoneAt(player.x+player.w/2);A.setSpace(state.zone);}
 function setCycle(n,flags={}){state.inShaft=false;state.loop=n;resetLoop();Object.assign(state.story,flags);}
 const openAll=()=>Object.assign(state,{door1Open:true,lift1:1,gateOpen:true,liftG:1});
@@ -1956,7 +2007,7 @@ function closeJump(){$('jump').hidden=true;const f=state.jumpFrom;if(f==='title'
 function jumpTo(i){
   const [name,fn]=SCENES[i];A.init();if(A.ctx)A.ctx.resume();['jump','title','pause','end'].forEach(id=>$(id).hidden=true);$('fade').classList.remove('on');
   if(state.phraseCount==null)state.phraseCount=0;if(!state.ritualHistory)state.ritualHistory=[];
-  stopIntone();A.voiceStopAll();state.mode='play';state.dying=null;fn();state.lives=LIVES;renderLives();state.graceUntil=nowS()+1.5;updateHud();
+  stopIntone();A.voiceStopAll();dlg=null;$('dialog').hidden=true;state.mode='play';state.dying=null;fn();state.lives=LIVES;renderLives();state.graceUntil=nowS()+1.5;updateHud();
   if(state.mode==='play')caption(name,3);log('debug.jump',{scene:name},'world');canvas.focus?.();
 }
 $('jumpList').innerHTML=SCENES.map(([n],i)=>`<button class="btn" type="button" data-i="${i}" style="text-align:left">${n}</button>`).join('');
@@ -2155,7 +2206,7 @@ function drawMap(t){
   ctx.fillStyle='rgba(48,40,32,.55)';ctx.font='11px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('M or Esc to fold the map away',W/2,my+mh-14);
   ctx.restore();
 }
-function frame(ts){const dt=Math.min(.033,(ts-last)/1000);last=ts;if(state.mode==='play'){update(dt);trackMap();autosave();}else if(state.mode==='dinner')updateDinner();else if(state.mode==='dialog'&&!state.inShaft&&!state.dying&&(!player.onGround||Math.abs(player.vx)>1)){movePlayer(dt);camX=lerp(camX,clamp(player.x+12-W*.42,0,WORLD_W-W),.12);}render();requestAnimationFrame(frame);}
+function frame(ts){const dt=Math.min(.033,(ts-last)/1000);last=ts;if(state.mode==='play'){update(dt);trackMap();autosave();}else if(state.mode==='dinner')updateDinner();else if(state.mode==='dialog'&&!state.inShaft&&!state.dying&&(!player.onGround||Math.abs(player.vx)>1)){movePlayer(dt);updateCamLead(dt);camX=lerp(camX,clamp(player.x+12-W*camLead,0,WORLD_W-W),.12);}render();requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 </script>
 </body>
