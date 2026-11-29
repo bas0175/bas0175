@@ -125,7 +125,7 @@ section.notes p{margin:0}
         <canvas id="glfg" aria-hidden="true"></canvas>
         <canvas id="ui" aria-hidden="true"></canvas>
         <div class="hud"><div>Cycle <b id="hudLoop">1</b> of 3 · <span id="hudZone">The outpost</span></div><div class="hud-r"><span id="hudPhrase"></span><span class="lives" id="hudLives" aria-label="Lives"></span></div></div>
-        <div class="dialog" id="dialog" hidden><div class="who" id="dlgWho"></div><p id="dlgText"></p><span class="keys">E or Enter to continue</span></div>
+        <div class="dialog" id="dialog" hidden><div class="who" id="dlgWho"></div><p id="dlgText"></p><span class="keys">E to continue</span></div>
         <div class="hint" id="hint"></div>
         <div class="fade" id="fade"></div>
         <div class="overlay" id="title">
@@ -4912,6 +4912,8 @@ const SYNTH={
   'kreven.strike'(p,t){const {pan,gain}=A.pos(p.x);const o=A.out(pan,gain*.5,1.3);A.tone(o,t,62,.5,1,.002,38);A.noise(o,t,.35,700,.9,.002,200,'lowpass');A.noise(o,t+.04,.5,2600,1.5,.01);},
   'kreven.raise'(p,t){const {pan,gain}=A.pos(p.x);A.noise(A.out(pan,gain*.14,1.2),t,.7,500,1.2,.25,2200);},
   'creature.touch'(p,t){const o=A.out(0,.12,1.4);[1975,1568,1175,880].forEach((f,i)=>A.tone(o,t+i*.07,f,.5,.8,.005,f*.7));},
+  'dialog.open'(p,t){const o=A.out(0,.07,1.1);A.tone(o,t,880,1.1,.7,.01);A.tone(o,t+.09,1318.5,1.2,.5,.01);},
+  'creature.shriek'(p,t){const {pan,gain}=A.pos(p.x||player.x);const o=A.out(pan,gain*.2,.9);A.noise(o,t,.35,2600,5,.004,null,'bandpass');[2400,3100].forEach((f,i)=>A.tone(o,t+i*.03,f,.32,.55,.004,f*1.6));},
   'ui.click'(p,t){const o=A.out(0,.16,.25);A.noise(o,t,.018,3200,2.5,.001);A.tone(o,t,1250,.03,.5,.001,900);},
   'bell.dormant'(p,t){const {pan,gain}=A.pos(p.x);const o=A.out(pan,gain*.3,.6);A.tone(o,t,92,.16,1,.002,70);A.noise(o,t,.05,500,1.4);},
   'door.close'(p,t){const o=A.out(0,.18,1.4);A.tone(o,t+.4,55,1.6,1,.01,40);A.noise(o,t+.4,1.2,160,.7,.02,null,'lowpass');},
@@ -5634,10 +5636,10 @@ function movePlayer(dt){
 function supported(p){const S=solids(),y=p.y+p.h+2,hit=x=>S.some(s=>x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h)||PLATS.some(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+6);return hit(p.x+3)&&hit(p.x+p.w-3);}
 function renderLives(){const el=document.getElementById('hudLives');if(el)el.innerHTML=Array.from({length:LIVES},(_,i)=>`<i class="pip${i<state.lives?'':' off'}"></i>`).join('');}
 let dlg=null;
-function openDialog(lines,done){dlg={lines,i:0,done};const tg=WORLD==='east'&&torvenFig();if(tg&&tg.walking){tg.walking=false;tg.greeted=true;tg.idleI=null;}   // Torven settles into his idle pose for the talk
+function openDialog(lines,done){dlg={lines,i:0,done};A.fire('dialog.open',{},'world');const tg=WORLD==='east'&&torvenFig();if(tg&&tg.walking){tg.walking=false;tg.greeted=true;tg.idleI=null;}   // Torven settles into his idle pose for the talk
   state.mode='dialog';for(const k in keys)keys[k]=false;A.voiceStopAll();showLine();}
 function showLine(){const l=dlg.lines[dlg.i];$('dlgWho').textContent=l.who||'';$('dlgText').textContent=l.text;
-  const b=$('dialog');b.classList.toggle('you',l.who==='You');b.classList.toggle('note',!l.who);b.querySelector('.keys').textContent=l.needMap?'M to open the map':'E or Enter to continue';b.hidden=false;}
+  const b=$('dialog');b.classList.toggle('you',l.who==='You');b.classList.toggle('note',!l.who);b.querySelector('.keys').textContent=l.needMap?'M to open the map':'E to continue';b.hidden=false;}
 function advanceDialog(force){if(!dlg)return;if(dlg.lines[dlg.i].needMap&&!force)return;   // this line waits for the map (M)
   if(A.ctx)SYNTH['ui.click']({},A.ctx.currentTime);dlg.i++;if(dlg.i<dlg.lines.length){showLine();return;}$('dialog').hidden=true;const d=dlg.done;dlg=null;state.mode='play';if(d)d();}
 function torvenLines(key){
@@ -5683,13 +5685,20 @@ function arriveFromWest(){
 }
 function setback(why){
   state.lives--;renderLives();
-  if(state.lives<=0){if(!state.carrying){restartJourney();return;}   // carrying the light home, losing all three only refills them, here
-    state.lives=LIVES;renderLives();caption('The light steadies you. Go on.',4);log('lives.refill',{why},'world');}
+  if(state.lives<=0){if(!state.carrying){restartJourney();return;}homeSetback();return;}
   const sec=SECTIONS.find(q=>player.x>=q.x0&&player.x<q.x1)||SECTIONS[0],home=state.carrying||WORLD==='west';
   let hx=home?sec.home:sec.out;const bw=WORLD==='west'&&WEST_DATA&&WEST_DATA.barrier;if(bw&&player.x<bw.x&&hx>bw.x)hx=bw.exit;
   Object.assign(player,{x:hx,y:GROUND-player.h-120,vx:0,vy:0,face:home?-1:1});state.graceUntil=nowS()+1.5;state.freezeUntil=nowS()+.45;jumpQueued=false;
   log('respawn',{why,to:home?'section east end':'section west end',x:Math.round(player.x)},'world');
 }
+// Carrying the light home, three falls send her back two stretches of road, not all the way to the alcove.
+function homeSetback(){
+  const i=Math.max(0,SECTIONS.findIndex(q=>player.x>=q.x0&&player.x<q.x1)),to=SECTIONS[Math.min(SECTIONS.length-1,i+2)].home;
+  state.mode='transition';A.voiceStopAll();log('journey.setback',{to:Math.round(to)},'world');$('fade').classList.add('on');
+  setTimeout(()=>{if(state.mode!=='transition')return;state.lives=LIVES;renderLives();
+    Object.assign(player,{x:to,y:groundAt(to+player.w/2)-player.h,vx:0,vy:0,onGround:true,face:-1});camLead=.58;camX=clamp(player.x+12-W*camLead,0,WORLD_W-W);
+    state.zone=zoneAt(player.x+player.w/2);A.setSpace(state.zone);updateHud();caption('Three falls. You go back a little way, the light still with you.',5);
+    state.graceUntil=nowS()+1.5;$('fade').classList.remove('on');state.mode='play';},1300);}
 function restartJourney(){
   const home=state.carrying,west=WORLD==='west';
   state.mode='transition';stopIntone();A.voiceStopAll();log('journey.restart',{cycle:state.loop,to:home?'the alcove':'the outpost'},'world');$('fade').classList.add('on');
@@ -5698,7 +5707,9 @@ function restartJourney(){
     else if(home){   // back to where she took the light; the homeward bells must be rung again
       Object.assign(player,{x:ALTAR.x-120,y:GROUND-player.h,vx:0,vy:0,onGround:true,face:-1});state.lives=LIVES;renderLives();closeReturnBells();state.liftW=0;
       caption('Three falls. You wake where you took the light.');
-    }else{const keep={...state.story};resetLoop();state.story=keep;caption('Three falls. You begin again from the outpost.');}
+    }else if(state.loop===3&&state.story.collapseSeen&&!state.story.mapGiven){Object.assign(player,{x:RUBBLE.x-260,y:GROUND-player.h,vx:0,vy:0,onGround:true,face:-1});state.lives=LIVES;renderLives();
+      state.zone=zoneAt(player.x+player.w/2);A.setSpace(state.zone);updateHud();caption('Three falls. You wake by the fallen stone. Go home and tell your father.');}
+    else{const keep={...state.story};resetLoop();state.story=keep;caption('Three falls. You begin again from the outpost.');}
     state.graceUntil=nowS()+1.5;
     camX=clamp(player.x+12-W*.42,0,WORLD_W-W);$('fade').classList.remove('on');state.mode='play';},1300);
 }
@@ -5723,7 +5734,7 @@ function drawGuard(g,x,t){
 }
 function updateMother(dt){const m=figs.find(f=>f.mother);if(!m)return;const off=Math.abs(player.x-m.x)>W;
   let tx=120,face=1;
-  if(state.story.mapRead&&!state.story.arrived){tx=150;face=-1;}                                      // by the deep ways door, facing it
+  if(state.story.mapRead&&!state.story.arrived){tx=196;face=-1;}                                      // by the deep ways door, facing it
   else if((state.carrying||state.delivering||state.homeGlow)&&!state.story.mapGiven){tx=FATHER_X-62;face=1;}   // home again: beside her husband
   if(off){m.x=tx;m.f=face;return;}                                                                     // out of sight: she is simply there
   if(Math.abs(m.x-tx)>2){const d=Math.sign(tx-m.x);m.x+=d*Math.min(Math.abs(tx-m.x),60*dt);m.f=d;}else m.f=face;}
@@ -5835,30 +5846,33 @@ function drawHomeGlow(){const g=state.homeGlow||0;if(!g||WORLD!=='east')return;c
 function drawCarryHalo(t){if(!state.carrying||state.inShaft)return;const x=player.x+player.w/2+player.face*14-camX,y=player.y+player.h-46,r=150+8*Math.sin(t*2.3);
   ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'rgba(255,180,100,.22)');g.addColorStop(.4,'rgba(255,170,90,.08)');g.addColorStop(1,'rgba(255,170,90,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore();}
 
-/* Blue lizards: on the way home only, while she carries the light, and only once or twice a trip, on the road (never in the
-   Assembly, the hall or the alcove). Small glowing blue cousins of the shaft's lizard. Each crosses the cave floor from the
-   back to the front (or the reverse) somewhere ahead of her, then is gone. Harmless. */
+/* Blue lizards: on the way home only, while she carries the light, once or twice a trip, on the road (never in the Assembly
+   or the alcove). Small glowing blue cousins of the shaft's lizard. Each runs up or down the face of a pillar ahead of her:
+   up out of the chasm to the broken top, a pause, and back down; or from the top down into the dark. Harmless. */
 let glowLizards=[],glowLizardNext=0;
-const LIZARD_ZONES=['road','cave','road3','bells','road2','gate'];   // the road; never past the Assembly gate door
-function floorSpan(x){return FLOORS.find(([a,b])=>x>a+160&&x<b-160);}
+const LIZARD_ZONES=['road','cave','road3','bells','road2','gate'];
 function updateGlowLizards(dt,t){
   if(!(WORLD==='east'&&state.carrying&&!state.inShaft))glowLizards.forEach(z=>z.fade=true);
   else if(state.lizardsLeft>0&&t>glowLizardNext&&!glowLizards.length&&LIZARD_ZONES.includes(state.zone)&&player.x<DOORG.x-100){
-    const x=player.x+player.w/2+player.face*(260+Math.random()*220);
-    if(floorSpan(x)&&x<DOORG.x-60&&!solids().some(s=>s.y<GROUND&&s.y>CEIL+40&&x>s.x-30&&x<s.x+s.w+30)){const fwd=Math.random()<.5;
-      glowLizards.push({x,z:fwd?-240:150,dz:fwd?1:-1,drift:(Math.random()-.5)*.25,sp:70+Math.random()*30,a:0,fade:false,ph:Math.random()*6});state.lizardsLeft--;
-      glowLizardNext=t+25+Math.random()*30;log('lizard.blue',{x:Math.round(x)},'world');}
-    else glowLizardNext=t+1;}
-  for(const z of glowLizards){z.z+=z.dz*z.sp*dt;z.x+=z.drift*z.sp*dt;if(z.dz>0?z.z>170:z.z<-260)z.fade=true;z.a=z.fade?z.a-dt*2.5:Math.min(1,z.a+dt*2);
-    const P=World3D.project?World3D.project(z.x,1,z.z):null;z.sx=P?P[0]:z.x-camX;z.sy=P?P[1]:GROUND;z.k=P?P[2]:1;}
+    const pc=player.x+player.w/2,P=PILLARS.filter(k=>{const c=k.x+k.w/2;return c>camX+90&&c<camX+W-90&&Math.abs(c-pc)>120&&(c-pc)*player.face>0;});
+    if(P.length){const k=P[Math.floor(Math.random()*P.length)],up=Math.random()<.6,bot=GROUND+150;
+      glowLizards.push({x:k.x+k.w*(.3+.4*Math.random()),y:up?bot:k.y+16,top:k.y+16,bot,dir:up?-1:1,phase:'run',sp:55+Math.random()*25,a:0,fade:false,ph:Math.random()*6,hold:0});
+      state.lizardsLeft--;glowLizardNext=t+25+Math.random()*30;log('lizard.blue',{x:Math.round(k.x)},'world');}
+    else glowLizardNext=t+.5;}
+  for(const z of glowLizards){
+    if(z.phase==='run'){z.y+=z.dir*z.sp*dt;
+      if(z.dir<0&&z.y<=z.top){z.y=z.top;z.phase='hold';z.hold=t+1.2+Math.random();}
+      else if(z.dir>0&&z.y>=z.bot)z.fade=true;}
+    else if(z.phase==='hold'&&t>z.hold){z.phase='run';z.dir=1;}
+    z.sx=z.x+Math.sin(t*3+z.ph)*1.5-camX;z.sy=z.y;z.k=1;z.a=z.fade?z.a-dt*2.5:Math.min(1,z.a+dt*2);}
   glowLizards=glowLizards.filter(z=>z.a>0);}
-function drawGlowLizards(t){for(const z of glowLizards){const x=z.sx,y=z.sy,k=z.k||1;if(x==null||x<-60||x>W+60)continue;
-  ctx.save();ctx.globalAlpha=z.a;const r=36*k,g=ctx.createRadialGradient(x,y-3*k,1,x,y-3*k,r);g.addColorStop(0,'rgba(90,185,255,.55)');g.addColorStop(1,'rgba(90,185,255,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
-  // seen from above and in front: the body runs up or down the screen, foreshortened, legs to either side
-  const w=Math.sin(t*16+z.ph)*2;ctx.translate(x,y-2*k);ctx.scale(k,k*.55);ctx.rotate(z.dz>0?Math.PI/2:-Math.PI/2);ctx.fillStyle='#62c4ff';ctx.strokeStyle='#62c4ff';
+function drawGlowLizards(t){for(const z of glowLizards){const x=z.sx,y=z.sy;if(x==null||x<-60||x>W+60)continue;
+  ctx.save();ctx.globalAlpha=z.a*(y>GROUND?clamp(1-(y-GROUND)/150,0,1):1);const g=ctx.createRadialGradient(x,y,1,x,y,34);g.addColorStop(0,'rgba(90,185,255,.55)');g.addColorStop(1,'rgba(90,185,255,0)');ctx.fillStyle=g;ctx.fillRect(x-34,y-34,68,68);
+  // on the pillar's face: body along it, head the way it goes, legs splayed against the stone
+  const run=z.phase==='run',w=run?Math.sin(t*16+z.ph)*2:0;ctx.translate(x,y);ctx.rotate(z.dir<0?-Math.PI/2:Math.PI/2);ctx.fillStyle='#62c4ff';ctx.strokeStyle='#62c4ff';
   ctx.beginPath();ctx.ellipse(0,0,9,3.4,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(10,0,3.8,2.8,0,0,Math.PI*2);ctx.fill();
   ctx.beginPath();ctx.moveTo(-8,0);ctx.quadraticCurveTo(-16,2+w,-23,-w);ctx.lineWidth=1.8;ctx.stroke();
-  ctx.lineWidth=1.3;[[-4,1],[5,-1]].forEach(([lx,ph])=>{const sw=w*ph;ctx.beginPath();ctx.moveTo(lx,0);ctx.lineTo(lx+sw,5);ctx.moveTo(lx,0);ctx.lineTo(lx-sw,-5);ctx.stroke();});
+  ctx.lineWidth=1.3;[[-4,1],[5,-1]].forEach(([lx,ph])=>{const sw=w*ph;ctx.beginPath();ctx.moveTo(lx,0);ctx.lineTo(lx+sw+2,6);ctx.moveTo(lx,0);ctx.lineTo(lx-sw+2,-6);ctx.stroke();});
   ctx.fillStyle='#eaf8ff';ctx.fillRect(11,-1.6,1.2,1.2);ctx.fillRect(11,.5,1.2,1.2);ctx.restore();}}
 function beginReturn(){
   state.mode='transition';stopIntone();A.voiceStopAll();log('loop.complete',{loop:state.loop},'world');
@@ -5889,11 +5903,12 @@ function update(dt){
   A.waterfall();
   if(state.gateOpen)state.liftG=Math.min(1,state.liftG+dt/2.6);
   // creatures
-  if(state.carrying)for(const c of CREATURES)if(c.leaveAt==null){const q=creaturePos(c,t);if(Math.hypot(q.x-(player.x+player.w/2),(q.y-player.y-40)*.8)<300){c.leaveAt=t;c.lx=q.x;c.ly=q.y;c.ldir=q.dir;log('creature.leave',{x:Math.round(q.x)},'world');}}
+  if(state.carrying)for(const c of CREATURES)if(c.leaveAt==null){const q=creaturePos(c,t);   // within 20 px of touching her, it shrieks and rises away
+    if(Math.hypot(q.x-(player.x+player.w/2),(q.y-player.y-player.h*.5)*.8)<60){c.leaveAt=t;c.lx=q.x;c.ly=q.y;c.ldir=q.dir;A.fire('creature.shriek',{x:q.x},'world');log('creature.leave',{x:Math.round(q.x)},'world');}}
   {const pc={x:player.x+player.w/2,y:player.y+player.h*.5};let nearest=1e9,np=null;
-    for(const c of creaturePositions(t)){if(c.y<-80)continue;const d=Math.hypot(c.x-pc.x,(c.y-pc.y)*.8)+(c.leaving?1e3:0);if(d<nearest){nearest=d;np=c;}}
+    let hit=1e9;for(const c of creaturePositions(t)){const d=Math.hypot(c.x-pc.x,(c.y-pc.y)*.8);if(d<nearest){nearest=d;np=c;}if(!c.leaving)hit=Math.min(hit,d);}
     A.creature(np?np.x:0,nearest);
-    if(nearest<40&&t>state.graceUntil){A.fire('creature.touch',{at:Math.round(player.x)},'player');die(()=>setback('creature'));return;}}
+    if(hit<40&&t>state.graceUntil){A.fire('creature.touch',{at:Math.round(player.x)},'player');die(()=>setback('creature'));return;}}
   if(player.y>H+60){A.fire('fall',{at:Math.round(player.x),livesLeft:state.lives-1},'player');setback('fall');return;}
   if(false){
 }
@@ -5902,7 +5917,7 @@ function update(dt){
     const b=WEST_DATA.barrier;if(b&&player.x>b.x&&player.x<=b.x+b.w+8&&player.onGround&&keys.left){enterShaft();return;}
     updateGrove(t);}
   else{
-  if(state.story.mapGiven&&player.x<-6){enterWest();return;}
+  if(state.story.mapGiven&&player.x+player.w/2<DEEP_X-6){enterWest();return;}   // into the opening
   if(state.loop===3&&!state.story.rumbled&&!state.carrying&&player.x>CAVE[0]-20&&player.x<RUBBLE.x-300){   // the roof comes down out of sight, ahead
     state.story.rumbled=1;state.rumbleT=nowS();A.fire('cave.rumble',{x:RUBBLE.x},'world');}
   if(state.loop===3&&!state.story.collapseSeen&&!state.carrying&&player.x>RUBBLE.x-170&&player.x<RUBBLE.x){state.story.collapseSeen=1;
@@ -6003,23 +6018,38 @@ function drawCaveDark(t){
   ctx.drawImage(darkC,0,0,W,H);
 }
 // Doorways between the worlds: behind the outpost (opens with the map), at the far end of the deep ways, and the alcove's back wall.
-function deepDoor(x){const sx=x-camX;if(sx<-160||sx>W+160)return;const t=nowS(),top=GROUND-176,ow=64;
-  // the opening, with a faint cold breath from the deep ways
-  ctx.fillStyle='#000';ctx.beginPath();ctx.moveTo(sx-ow/2,GROUND);ctx.lineTo(sx-ow/2,top+40);ctx.quadraticCurveTo(sx-ow/2,top,sx,top-4);ctx.quadraticCurveTo(sx+ow/2,top,sx+ow/2,top+40);ctx.lineTo(sx+ow/2,GROUND);ctx.closePath();ctx.fill();
-  const br=ctx.createRadialGradient(sx,GROUND-40,4,sx,GROUND-40,90);br.addColorStop(0,`rgba(110,200,220,${.16+.04*Math.sin(t*1.3)})`);br.addColorStop(1,'rgba(110,200,220,0)');
-  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=br;ctx.fillRect(sx-ow/2,top,ow,GROUND-top);ctx.restore();
-  // dressed stone: a jamb of blocks either side, a lintel with a carved band, a worn step
-  const stone=(x0,y0,w0,h0,s)=>{const g=ctx.createLinearGradient(x0,y0,x0+w0,y0);g.addColorStop(0,s?'#4c6272':'#5b7282');g.addColorStop(1,s?'#33444f':'#40525e');ctx.fillStyle=g;ctx.fillRect(x0,y0,w0,h0);
-    ctx.strokeStyle='rgba(10,18,24,.85)';ctx.lineWidth=1.2;ctx.strokeRect(x0+.5,y0+.5,w0-1,h0-1);ctx.fillStyle='rgba(200,225,240,.07)';ctx.fillRect(x0+1,y0+1,w0-2,2);};
-  const jw=20,rows=[34,30,36,32,28];
-  [-1,1].forEach(side=>{let y=GROUND;rows.forEach((h0,i)=>{const w0=jw+(i%2?4:0);y-=h0;stone(side<0?sx-ow/2-w0:sx+ow/2,y,w0,h0,side>0);});});
-  const ly=top-26;stone(sx-ow/2-30,ly,ow+60,30,0);
-  ctx.strokeStyle='rgba(180,215,232,.35)';ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<7;k++){const x0=sx-ow/2-18+k*((ow+36)/6);ctx.moveTo(x0,ly+9);ctx.lineTo(x0+5,ly+15);ctx.lineTo(x0,ly+21);}ctx.stroke();
-  stone(sx-ow/2-26,GROUND-6,ow+52,8,0);}
+// The way into the deep ways: a rough opening in old cave rock carved with inscriptions, behind the outpost. Drawn in two
+// layers (the dark inside before her, the rock rim after her) so she walks into it.
+const DEEP_X=70;
+const DEEP=(()=>{const R=mulberry32(808),rim=[],hole=[];
+  for(let k=0;k<=24;k++){const a=Math.PI*k/24;rim.push([Math.cos(a)*(102+R()*16),-Math.sin(a)*(232+R()*18)]);}
+  for(let k=0;k<=18;k++){const a=Math.PI*k/18;hole.push([Math.cos(a)*(36+R()*6),-Math.sin(a)*(176+R()*10)]);}
+  const glyphs=[];for(let k=0;k<46;k++){const side=R()<.5?-1:1,gx=side*(48+R()*48),gy=-(22+R()*190);if(Math.abs(gx)<50&&gy<-150)continue;glyphs.push([gx,gy,Math.floor(R()*4),R()]);}
+  return {rim,hole,glyphs};})();
+function deepPath(sx,pts){ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(sx+x,GROUND+y):ctx.moveTo(sx+x,GROUND+y));ctx.closePath();}
+function deepDoor(x){const sx=x-camX;if(sx<-200||sx>W+200)return;const t=nowS();
+  deepPath(sx,DEEP.hole);ctx.fillStyle='#000';ctx.fill();
+  const br=ctx.createRadialGradient(sx,GROUND-50,4,sx,GROUND-50,110);br.addColorStop(0,`rgba(110,200,220,${.15+.04*Math.sin(t*1.3)})`);br.addColorStop(1,'rgba(110,200,220,0)');
+  ctx.save();deepPath(sx,DEEP.hole);ctx.clip();ctx.globalCompositeOperation='lighter';ctx.fillStyle=br;ctx.fillRect(sx-60,GROUND-200,120,200);ctx.restore();}
+function deepDoorFront(){if(WORLD!=='east'||!state.story.mapGiven||state.story.arrived)return;const sx=DEEP_X-camX;if(sx<-200||sx>W+200)return;
+  const pc=player.x+player.w/2;if(pc<DEEP_X+46){ctx.save();deepPath(sx,DEEP.hole);ctx.clip();ctx.fillStyle=`rgba(0,0,0,${clamp((DEEP_X+46-pc)/60,0,.85)})`;ctx.fillRect(sx-60,GROUND-200,120,200);ctx.restore();}   // she goes into the dark
+  // the rock around the opening (the rim minus the hole), in the cave's slate, with carved lines
+  ctx.save();ctx.beginPath();DEEP.rim.forEach(([x,y],i)=>i?ctx.lineTo(sx+x,GROUND+y):ctx.moveTo(sx+x,GROUND+y));ctx.closePath();
+  [...DEEP.hole].reverse().forEach(([x,y],i)=>i?ctx.lineTo(sx+x,GROUND+y):ctx.moveTo(sx+x,GROUND+y));ctx.closePath();
+  const g=ctx.createLinearGradient(sx-110,0,sx+110,0);g.addColorStop(0,'#1f2b33');g.addColorStop(.5,'#34444f');g.addColorStop(1,'#26333c');ctx.fillStyle=g;ctx.fill('evenodd');
+  ctx.strokeStyle='rgba(8,14,18,.9)';ctx.lineWidth=2;ctx.stroke();ctx.clip('evenodd');
+  ctx.strokeStyle='rgba(150,195,215,.32)';ctx.lineWidth=1;
+  for(const [gx,gy,kind,r] of DEEP.glyphs){const x=sx+gx,y=GROUND+gy;ctx.beginPath();
+    if(kind===0){ctx.moveTo(x,y-6);ctx.lineTo(x,y+6);ctx.moveTo(x-3,y-2);ctx.lineTo(x+3,y-2);}
+    else if(kind===1){ctx.moveTo(x-4,y+5);ctx.lineTo(x,y-5);ctx.lineTo(x+4,y+5);}
+    else if(kind===2){ctx.arc(x,y,3+r*2,0,Math.PI*1.4);}
+    else{ctx.moveTo(x-4,y-4);ctx.lineTo(x+4,y-4);ctx.moveTo(x,y-4);ctx.lineTo(x,y+5);ctx.moveTo(x-3,y+5);ctx.lineTo(x+3,y+5);}ctx.stroke();}
+  ctx.strokeStyle='rgba(150,195,215,.2)';ctx.beginPath();for(let k=0;k<3;k++){const y=GROUND-200+k*8;ctx.moveTo(sx-70,y);ctx.lineTo(sx+70,y);}ctx.stroke();
+  ctx.restore();}
 function drawWays(){
   const arch=(x,open)=>{const sx=x-camX;if(sx<-120||sx>W+120)return;ctx.fillStyle=open?'#000':'#03080c';ctx.beginPath();ctx.moveTo(sx-30,GROUND);ctx.lineTo(sx-30,GROUND-120);
     ctx.quadraticCurveTo(sx-30,GROUND-170,sx,GROUND-172);ctx.quadraticCurveTo(sx+30,GROUND-170,sx+30,GROUND-120);ctx.lineTo(sx+30,GROUND);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(90,135,160,.35)';ctx.lineWidth=1.4;ctx.stroke();};
-  if(WORLD==='east'){if(state.story.mapGiven&&!state.story.arrived)deepDoor(62);if(state.story.arrived)arch(WORLD_W-50,true);}
+  if(WORLD==='east'){if(state.story.mapGiven&&!state.story.arrived)deepDoor(DEEP_X);if(state.story.arrived)arch(WORLD_W-50,true);}
   else{arch(50,true);arch(WORLD_W-50,true);}
 }
 function drawRubble(t){
@@ -6295,7 +6325,7 @@ function render(){
   drawFigures(t);
   if(WORLD==='east'){drawDoor(DOOR1,state.lift1);drawDoor(DOOR1W,state.liftW);drawDoor(DOORG,state.liftG);drawDoor(DOOR2,state.lift2);drawCircle(t);drawScore(t);drawShards(t);
     stones.forEach(s=>drawStone(s,t));}
-  drawCreatures(t);drawGlowLizards(t);drawCarryHalo(t);drawHomeGlow();drawPlayer();if(state.carrying&&!state.inShaft)shard(player.x+player.w/2+player.face*14-camX,player.y+player.h-46+Math.sin(t*3)*1.2,1.35,1);drawDelivery(t);drawSung(t);
+  drawCreatures(t);drawGlowLizards(t);drawCarryHalo(t);drawHomeGlow();drawPlayer();deepDoorFront();if(state.carrying&&!state.inShaft)shard(player.x+player.w/2+player.face*14-camX,player.y+player.h-46+Math.sin(t*3)*1.2,1.35,1);drawDelivery(t);drawSung(t);
   drawCaveDark(t);drawCat(t);
   if(WORLD==='west'){drawWallMass();if(WEST_DATA.barrier&&player.x+player.w/2>WEST_DATA.barrier.x)drawShaftMouth(t);}
   ctx.restore();
@@ -6433,7 +6463,7 @@ function toggleMute(){A.muted=!A.muted;muteBtn.textContent=A.muted?'Unmute':'Mut
 muteBtn.onclick=toggleMute;
 document.getElementById('vol').oninput=e=>{A.vol=+e.target.value;A.setLevel();savePrefs();};
 
-const BANK_EVENTS=[['voice.tone','Her voice (looped, pitched)'],['call.hum','Wall hum (pitched)'],['step','Footstep'],['drip','Cave drip (replaces the five recorded drips)'],['jump','Jump'],['land','Land'],['stone.strike','Stone strike (pitched)'],['stone.turn','Stone turn'],['relation.lit','Relation lit'],['threshold.open','Threshold opens'],['ritual.intone','Intone (looped, pitched)'],['ritual.choir','Order answers (pitched)'],['loop.return','Return'],['kreven.strike','Kreven strikes the staff into the ground (rite begins)'],['kreven.raise','Kreven raises the staff (light rising)'],['kreven.open','Kreven opens his arms (light falling; at rest now and then)'],['kreven.point','Kreven points the staff to the alcove (rite complete)']];
+const BANK_EVENTS=[['dialog.open','A text box opens'],['creature.shriek','A creature shrieks (too close)'],['voice.tone','Her voice (looped, pitched)'],['call.hum','Wall hum (pitched)'],['step','Footstep'],['drip','Cave drip (replaces the five recorded drips)'],['jump','Jump'],['land','Land'],['stone.strike','Stone strike (pitched)'],['stone.turn','Stone turn'],['relation.lit','Relation lit'],['threshold.open','Threshold opens'],['ritual.intone','Intone (looped, pitched)'],['ritual.choir','Order answers (pitched)'],['loop.return','Return'],['kreven.strike','Kreven strikes the staff into the ground (rite begins)'],['kreven.raise','Kreven raises the staff (light rising)'],['kreven.open','Kreven opens his arms (light falling; at rest now and then)'],['kreven.point','Kreven points the staff to the alcove (rite complete)']];
 document.getElementById('bankBody').innerHTML=BANK_EVENTS.map(([n,d])=>`<tr data-n="${n}"><td><code>${n}</code><div class="d">${d}</div></td><td class="st">synth</td><td style="white-space:nowrap"><label class="btn sm">Load<input type="file" accept="audio/*" hidden></label> <button class="btn sm" data-a="test" type="button">▶</button> <button class="btn sm" data-a="clear" type="button">×</button></td></tr>`).join('');
 document.getElementById('bankBody').addEventListener('change',async ev=>{
   const tr=ev.target.closest('tr'),f=ev.target.files&&ev.target.files[0];if(!tr||!f)return;ev.target.value='';
@@ -6475,7 +6505,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyF'&&!e.repeat){toggleFullscreen();return;}
   
   
-  if(state.mode==='dialog'){if(['KeyE','Enter','Space','NumpadEnter'].includes(e.code)){e.preventDefault();if(!e.repeat)advanceDialog();}return;}
+  if(state.mode==='dialog'){if(e.code==='Space')e.preventDefault();if(e.code==='KeyE'){e.preventDefault();if(!e.repeat)advanceDialog();}return;}
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();if(state.mode==='play')pause();else if(state.mode==='paused')resume();return;}
   if(state.mode==='dinner'){const dd=/^(Digit|Numpad)([1-7])$/.exec(e.code);if(dd&&!e.repeat){e.preventDefault();const d=+dd[2]-1;A.voiceStart('k'+d,PENTA[d]);dinnerSing(d);}return;}
   if(state.mode!=='play')return;
@@ -6552,7 +6582,8 @@ let last=performance.now();
    and some of it is out of date: at the second fork he says to keep high, but the high way has since closed.
    The road she has actually walked fills in, in fresher ink. Opening it pauses the game and is logged with where she stood. */
 const MAP_NOTES={start:'The outpost door',dark:'The dark reaches. Keep a hand to the wall.',forkA:'Keep high.',forkB:'Keep high here too.',
-  wall:'The old shaft. Climb, and do not look down.',descent:'First, a long way down.',water:'falling water',end:'The Assembly'};
+  wall:'The old shaft. Climb, and do not look down.',descent:'First, a long way down.',water:'falling water',end:'The Assembly',
+  road:'The old road',fallen:'Fallen in',farside:'In by the far side'};
 function mapAvailable(){return state.loop===3&&state.story&&state.story.mapGiven&&!state.story.arrived;}
 function openMap(){state.mode='map';for(const k in keys)keys[k]=false;state.mapOpenedAt=nowS();log('map.open',{world:WORLD,x:Math.round(player.x),shaft:!!state.inShaft},'player');}
 function closeMap(){state.mode='play';log('map.close',{seconds:+(nowS()-state.mapOpenedAt).toFixed(1)},'player');
@@ -6561,46 +6592,60 @@ function trackMap(){if(WORLD!=='west'||!state.story)return;const m=state.story.w
   const x=player.x+player.w/2;if(!state.inShaft)m.min=Math.min(m.min,x);else if(VS===SHAFT)m.min=Math.min(m.min,WEST_DATA.barrier.x);
   (WEST_DATA.forks||[]).forEach((f,i)=>{if(x>f.x&&x<f.x+f.len&&!state.inShaft)m.forks[i+(player.y+player.h<268?'h':'l')]=1;});}
 function drawMap(t){
+  /* His map: the old road at the top, outpost to the Assembly, eastward; the deep ways leave by the door behind the outpost,
+     go a long way down, run along the bottom (the far way round), climb the old shaft, and come up into the Assembly from
+     its far side. Where she has walked fills in, in fresher ink. */
   const ctx=uiCtx;uiShown=true;
-  const D=WEST_DATA||(WEST_DATA=genWest()),L=D.W,mx=70,my=60,mw=W-140,mh=H-120,X=x=>mx+60+(x/L)*(mw-120),base=my+mh*.55;
-  const Yr=x=>base+Math.sin(x*.00042)*30+Math.sin(x*.0011+1.3)*14-(D.barrier&&x<D.barrier.x?80:0);   // past the wall the way runs higher, at the top of the shaft
+  const D=WEST_DATA||(WEST_DATA=genWest()),L=D.W,mx=70,my=60,mw=W-140,mh=H-120;
+  const topY=my+82,base=my+mh-92,OX=mx+190,AX=mx+mw-120,ub=D.barrier?D.barrier.x:-1;
+  const P=(x,dy=0)=>{const u=1-x/L;return [mx+80+u*(mw-270),base+Math.sin(x*.00042)*14+Math.sin(x*.0011+1.3)*7-(x<ub?62:0)+dy];};
   ctx.fillStyle='rgba(2,4,6,.72)';ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.translate(0,0);ctx.fillStyle='#e7dfcf';ctx.beginPath();ctx.moveTo(mx+6,my);ctx.lineTo(mx+mw-4,my+5);ctx.lineTo(mx+mw,my+mh-8);ctx.lineTo(mx+3,my+mh);ctx.closePath();ctx.fill();
+  ctx.save();ctx.fillStyle='#e7dfcf';ctx.beginPath();ctx.moveTo(mx+6,my);ctx.lineTo(mx+mw-4,my+5);ctx.lineTo(mx+mw,my+mh-8);ctx.lineTo(mx+3,my+mh);ctx.closePath();ctx.fill();
   ctx.strokeStyle='rgba(120,100,70,.35)';ctx.lineWidth=1;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(mx+(i+1)*mw/6,my+4);ctx.lineTo(mx+(i+1)*mw/6+3,my+mh-4);ctx.stroke();}
-  const ink='rgba(48,40,32,.9)',faint='rgba(48,40,32,.5)';ctx.lineCap='round';ctx.lineJoin='round';
-  // caves: hatched
-  for(const [a,b] of D.caves){ctx.strokeStyle='rgba(48,40,32,.13)';ctx.lineWidth=1;for(let x=a;x<b;x+=220){ctx.beginPath();ctx.moveTo(X(x),Yr(x)+26);ctx.lineTo(X(x+90),Yr(x)+44);ctx.stroke();}
-    ctx.fillStyle=faint;ctx.font='italic 12px Georgia,serif';ctx.textAlign='center';ctx.fillText(MAP_NOTES.dark,X((a+b)/2),Yr((a+b)/2)+62);}
-  // his route, dotted
-  const route=(x0,x1,dy,style,width)=>{ctx.strokeStyle=style;ctx.lineWidth=width;ctx.beginPath();for(let x=x0;x<=x1;x+=60){const px=X(x),py=Yr(x)+dy(x);x===x0?ctx.moveTo(px,py):ctx.lineTo(px,py);}ctx.stroke();};
+  const ink='rgba(48,40,32,.9)',faint='rgba(48,40,32,.5)',fresh='rgba(110,36,22,.9)';ctx.lineCap='round';ctx.lineJoin='round';
+  const txt=(s,x,y,f,al,c)=>{ctx.fillStyle=c||ink;ctx.font=f;ctx.textAlign=al;ctx.fillText(s,x,y);};
+  // the old road, eastward along the top: well known, drawn firm; the cave on it has fallen in
+  const roadY=x=>topY+Math.sin((x-OX)*.03)*3;
+  ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();for(let x=OX;x<=AX;x+=8)x===OX?ctx.moveTo(x,roadY(x)):ctx.lineTo(x,roadY(x));ctx.stroke();
+  const cx0=OX+(AX-OX)*(CAVE[0]/E_WORLD_W),cx1=OX+(AX-OX)*(CAVE[1]/E_WORLD_W),rx=OX+(AX-OX)*(RUBBLE.x/E_WORLD_W);
+  ctx.strokeStyle='rgba(48,40,32,.16)';for(let x=cx0;x<cx1;x+=12){ctx.beginPath();ctx.moveTo(x,topY-12);ctx.lineTo(x+7,topY-3);ctx.stroke();}
+  txt(MAP_NOTES.road,(OX+AX)/2,topY-20,'italic 13px Georgia,serif','center');
+  ctx.strokeStyle=fresh;ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(rx-8,topY-8);ctx.lineTo(rx+8,topY+8);ctx.moveTo(rx+8,topY-8);ctx.lineTo(rx-8,topY+8);ctx.stroke();
+  txt(MAP_NOTES.fallen,rx,topY+26,'italic 12px Georgia,serif','center',fresh);
+  // the outpost and the Assembly
+  ctx.fillStyle=ink;ctx.beginPath();ctx.arc(OX,topY,5,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.moveTo(AX-6,topY+6);ctx.lineTo(AX,topY-8);ctx.lineTo(AX+6,topY+6);ctx.closePath();ctx.fill();
+  txt(MAP_NOTES.start,OX,topY-20,'600 14px Georgia,serif','center');txt(MAP_NOTES.end,AX,topY-20,'600 14px Georgia,serif','center');
+  // the way down: from the door behind the outpost, a zigzag to the deep ways
+  const [sx0,sy0]=P(L),dx=OX-60;
+  ctx.strokeStyle=faint;ctx.lineWidth=1.6;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(OX,topY);ctx.lineTo(dx,topY+6);
+  const zz=6,zh=(sy0-topY-30)/zz;for(let k=1;k<=zz;k++)ctx.lineTo(k%2?dx-34:dx,topY+6+k*zh);ctx.lineTo(sx0,sy0);ctx.stroke();ctx.setLineDash([]);
+  txt(MAP_NOTES.descent,dx+10,topY+62,'italic 12px Georgia,serif','left');
+  // the deep ways along the bottom
+  for(const [a,b] of D.caves){ctx.strokeStyle='rgba(48,40,32,.13)';ctx.lineWidth=1;for(let x=a;x<b;x+=220){const [px,py]=P(x),[qx]=P(x+90);ctx.beginPath();ctx.moveTo(px,py+18);ctx.lineTo(qx,py+32);ctx.stroke();}
+    const [nx,ny]=P((a+b)/2);txt(MAP_NOTES.dark,nx,ny+48,'italic 12px Georgia,serif','center',faint);}
+  const route=(x0,x1,dy,width)=>{ctx.strokeStyle=faint;ctx.lineWidth=width;ctx.beginPath();let f=true;for(let x=x1;x>=x0;x-=60){const [px,py]=P(x,dy(x));f?ctx.moveTo(px,py):ctx.lineTo(px,py);f=false;}ctx.stroke();};
   const forks=D.forks||[],forkAt=x=>forks.findIndex(f=>x>f.x&&x<f.x+f.len);
-  ctx.setLineDash([3,5]);route(0,L,()=>0,faint,1.6);
-  forks.forEach(f=>{const dyH=x=>-22*Math.sin(Math.PI*(x-f.x)/f.len),dyL=x=>22*Math.sin(Math.PI*(x-f.x)/f.len);route(f.x,f.x+f.len,dyH,faint,1.6);route(f.x,f.x+f.len,dyL,faint,1.6);});
-  ctx.setLineDash([]);
-  forks.forEach((f,i)=>{const deadX=f.x+f.len-120,dy=f.lowerDead?22*Math.sin(Math.PI*(f.len-120)/f.len):-22*Math.sin(Math.PI*(f.len-120)/f.len);
-    const note=i===forks.length-1?MAP_NOTES.forkB:MAP_NOTES.forkA;const nx=X(f.x+f.len/2),ny=Yr(f.x+f.len/2)-40;
-    ctx.fillStyle=ink;ctx.font='italic 13px Georgia,serif';ctx.textAlign='center';ctx.fillText(note,nx,ny);
-    ctx.strokeStyle=ink;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(nx,ny+4);ctx.lineTo(nx+6,ny+16);ctx.stroke();});
-  // falling water
-  ctx.strokeStyle='rgba(60,90,110,.75)';ctx.lineWidth=1.1;for(const w of D.waterfalls){const px=X(w.x),py=Yr(w.x);ctx.beginPath();for(let k=0;k<4;k++){ctx.moveTo(px-3+k*2,py-26);ctx.quadraticCurveTo(px-5+k*2,py-16,px-3+k*2,py-8);}ctx.stroke();}
-  if(D.waterfalls[0]){const w=D.waterfalls[Math.floor(D.waterfalls.length/2)];ctx.fillStyle='rgba(60,90,110,.8)';ctx.font='italic 11px Georgia,serif';ctx.fillText(MAP_NOTES.water,X(w.x),Yr(w.x)-32);}
-  // the wall and the shaft
-  if(D.barrier){const px=X(D.barrier.x),py=Yr(D.barrier.x);ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px,py+18);ctx.lineTo(px,py-80);ctx.stroke();
-    ctx.lineWidth=1.2;for(let k=0;k<6;k++){ctx.beginPath();ctx.moveTo(px+3,py+10-k*13);ctx.lineTo(px+11,py+10-k*13);ctx.stroke();}
-    ctx.beginPath();ctx.moveTo(px+9,py-84);ctx.lineTo(px+9,py-106);ctx.moveTo(px+4,py-100);ctx.lineTo(px+9,py-107);ctx.lineTo(px+14,py-100);ctx.stroke();
-    ctx.fillStyle=ink;ctx.font='italic 13px Georgia,serif';ctx.textAlign='left';ctx.fillText(MAP_NOTES.wall,px+20,py-98);}
-  // ends
-  ctx.fillStyle=ink;ctx.font='600 14px Georgia,serif';ctx.textAlign='right';ctx.fillText(MAP_NOTES.start,X(L)+10,Yr(L)+30);
-  ctx.textAlign='left';ctx.fillText(MAP_NOTES.end,X(0)-10,Yr(0)+30);
-  {const dx=X(L),dy=Yr(L);ctx.strokeStyle=ink;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(dx+16,dy-78);for(let k=1;k<=6;k++)ctx.lineTo(k%2?dx-2:dx+16,dy-78+k*12);ctx.lineTo(dx,dy-4);ctx.stroke();
-    ctx.font='italic 12px Georgia,serif';ctx.textAlign='right';ctx.fillText(MAP_NOTES.descent,dx+24,dy-88);}
-  ctx.beginPath();ctx.arc(X(L),Yr(L),5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(X(0)-6,Yr(0)+6);ctx.lineTo(X(0),Yr(0)-8);ctx.lineTo(X(0)+6,Yr(0)+6);ctx.closePath();ctx.fill();
+  ctx.setLineDash([3,5]);route(0,L,()=>0,1.6);
+  forks.forEach(f=>{route(f.x,f.x+f.len,x=>-18*Math.sin(Math.PI*(x-f.x)/f.len),1.6);route(f.x,f.x+f.len,x=>18*Math.sin(Math.PI*(x-f.x)/f.len),1.6);});
+  // and up into the Assembly from its far side
+  const [ex,ey]=P(0),farX=mx+mw-46;ctx.beginPath();ctx.moveTo(ex,ey);ctx.quadraticCurveTo(farX,ey,farX,ey-60);ctx.lineTo(farX,topY+30);ctx.quadraticCurveTo(farX,topY,AX+8,topY);ctx.stroke();ctx.setLineDash([]);
+  txt(MAP_NOTES.farside,farX-8,(ey+topY)/2,'italic 12px Georgia,serif','right');
+  forks.forEach((f,i)=>{const note=i===forks.length-1?MAP_NOTES.forkB:MAP_NOTES.forkA,[nx,ny]=P(f.x+f.len/2,-34);txt(note,nx,ny,'italic 13px Georgia,serif','center');
+    ctx.strokeStyle=ink;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(nx,ny+4);ctx.lineTo(nx-5,ny+14);ctx.stroke();});
+  ctx.strokeStyle='rgba(60,90,110,.75)';ctx.lineWidth=1.1;for(const w of D.waterfalls){const [px,py]=P(w.x);ctx.beginPath();for(let k=0;k<4;k++){ctx.moveTo(px-3+k*2,py-22);ctx.quadraticCurveTo(px-5+k*2,py-14,px-3+k*2,py-7);}ctx.stroke();}
+  if(D.waterfalls[0]){const w=D.waterfalls[Math.floor(D.waterfalls.length/2)],[px,py]=P(w.x);txt(MAP_NOTES.water,px,py-27,'italic 11px Georgia,serif','center','rgba(60,90,110,.8)');}
+  if(D.barrier){const [px,py]=P(D.barrier.x+1),top=py-62;ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px,py+14);ctx.lineTo(px,top-10);ctx.stroke();
+    ctx.lineWidth=1.2;for(let k=0;k<5;k++){ctx.beginPath();ctx.moveTo(px-11,py+6-k*13);ctx.lineTo(px-3,py+6-k*13);ctx.stroke();}
+    ctx.beginPath();ctx.moveTo(px-7,top-12);ctx.lineTo(px-7,top-30);ctx.moveTo(px-12,top-24);ctx.lineTo(px-7,top-31);ctx.lineTo(px-2,top-24);ctx.stroke();
+    txt(MAP_NOTES.wall,px-16,top-24,'italic 13px Georgia,serif','right');}
   // where she has walked: fresher, darker ink
   const wk=state.story&&state.story.walked;
-  if(wk&&wk.min<L){ctx.strokeStyle='rgba(110,36,22,.9)';ctx.lineWidth=2.6;ctx.beginPath();let first=true;
-    for(let x=L;x>=wk.min;x-=40){const fi=forkAt(x);let dy=0;if(fi>=0){const f=forks[fi],h=wk.forks[fi+'h'],l=wk.forks[fi+'l'],s=Math.sin(Math.PI*(x-f.x)/f.len)*22;dy=h&&!l?-s:l&&!h?s:0;}
-      const px=X(x),py=Yr(x)+dy;first?ctx.moveTo(px,py):ctx.lineTo(px,py);first=false;}ctx.stroke();}
-  ctx.fillStyle='rgba(48,40,32,.55)';ctx.font='11px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('M or Esc to fold the map away',W/2,my+mh-14);
+  if(state.story&&state.story.mapGiven){ctx.strokeStyle=fresh;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(OX,topY);ctx.lineTo(rx-12,topY);ctx.stroke();}   // she walked the old road as far as the fall
+  if(wk&&wk.min<L){ctx.strokeStyle=fresh;ctx.lineWidth=2.6;ctx.beginPath();let first=true;
+    for(let x=L;x>=wk.min;x-=40){const fi=forkAt(x);let dy=0;if(fi>=0){const f=forks[fi],h=wk.forks[fi+'h'],l=wk.forks[fi+'l'],sn=Math.sin(Math.PI*(x-f.x)/f.len)*18;dy=h&&!l?-sn:l&&!h?sn:0;}
+      const [px,py]=P(x,dy);first?ctx.moveTo(px,py):ctx.lineTo(px,py);first=false;}ctx.stroke();}
+  txt('M or Esc to fold the map away',W/2,my+mh-12,'11px ui-monospace,monospace','center','rgba(48,40,32,.55)');
   ctx.restore();
 }
 function frame(ts){const dt=Math.min(.033,(ts-last)/1000);last=ts;if(state.mode==='play'){update(dt);trackMap();autosave();}else if(state.mode==='dinner')updateDinner();else if(state.mode==='dialog'&&!state.inShaft&&!state.dying&&(!player.onGround||Math.abs(player.vx)>1)){movePlayer(dt);updateCamLead(dt);camX=lerp(camX,clamp(player.x+12-W*camLead,0,WORLD_W-W),.12);}render();requestAnimationFrame(frame);}

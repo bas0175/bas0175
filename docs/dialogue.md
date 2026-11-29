@@ -121,7 +121,8 @@ To add, remove or move a line, write a note next to it in [square brackets] and 
 [C016] Go west, through the door behind the outpost.
 [C017] You know this road. There is no map for it.
 [C018] Saved to a file.
-[C019] The light steadies you. Go on.
+[C019] Three falls. You go back a little way, the light still with you.
+[C020] Three falls. You wake by the fallen stone. Go home and tell your father.
 
 ## Prompts (the bottom line while playing)
 
