@@ -10,7 +10,7 @@ import { readdirSync } from 'node:fs';
 const snd = {}; for (const f of readdirSync('sounds/game').sort()) { const m = /^([a-z.]+)-\d+\.mp3$/.exec(f); if (m) (snd[m[1]] ||= []).push('data:audio/mpeg;base64,' + readFileSync('sounds/game/' + f).toString('base64')); }
 const res = html.replace('<!--WORLD3D-->', () => `<script>window.EMBEDDED_SOUNDS=${JSON.stringify(snd)};</script>\n<script>${js}</script>`);
 mkdirSync('dist', { recursive: true });
-const name = 'dist/obsidian-cycle-iii-pilgrimage-3d.html'; writeFileSync(name, res);
+const name = 'dist/obsidian-cycle-iii-pilgrimage.html'; writeFileSync(name, res);
 console.log(`${name}  ${(res.length / 1024 / 1024).toFixed(2)} MB`);
 // the tester build (only with TESTER=1; the copy in builds/ is frozen until a new tester round): the same game without the development panels (relations, log, exports, sprite and sound banks,
 // notes); the title and blurb above the game hide once they set out. The scene jumper (J) stays.

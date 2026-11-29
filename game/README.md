@@ -1,6 +1,6 @@
-# Pilgrimage in 3D space
+# Pilgrimage (2.5D)
 
-The full game (v31) with its world drawn in 3D behind the 2D characters.
+The full game: v31 with its world drawn in 3D behind the 2D characters. Characters are 2D sprites; the world is 3D; movement is locked to 2D.
 
 ## How it works
 - `pilgrimage.html` is v31 with a few hooks. All of the game stays there: story, puzzles, dialogue, logging, sound, the map and the scene jumper.
@@ -18,6 +18,6 @@ The full game (v31) with its world drawn in 3D behind the 2D characters.
 ## Build
 ```
 npm install
-npm run build        # dist/obsidian-cycle-iii-pilgrimage-3d.html, one self-contained file
+npm run build        # dist/obsidian-cycle-iii-pilgrimage.html, one self-contained file
 node shot.mjs 0,4,19 s          # screenshots through v31's scene jumper (indices as in the J menu)
 ```

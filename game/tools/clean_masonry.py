@@ -1,6 +1,6 @@
 # Thin out the heavy vertical joints in assets/tex-masonry.png (they read as dark bands on every wall and ledge).
 # Each band is replaced by clean stone copied from beside it, feathered in; one joint is kept, faded, so the
-# blocks still read as cut stone. Run from game3d/: python3 tools/clean_masonry.py
+# blocks still read as cut stone. Run from game/: python3 tools/clean_masonry.py
 from PIL import Image
 import numpy as np
 src = 'assets/tex-masonry.png'

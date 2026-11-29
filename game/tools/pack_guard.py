@@ -1,7 +1,7 @@
 # Pack the gatekeeper's poses (sprites/guard/pose-N.png, cut out of white with tools/cutout.py) into one sheet at
 # Veyra's idle detail (drawn at .25). All face right as drawn; the game mirrors him to face her. Each pose stands on
 # its boots: the bottom edge is the soles, the anchor is midway between the boots (the spear's foot is left out).
-# Run from game3d/: python3 tools/pack_guard.py -> sprites/guard/sheet.png, sprites/guard/meta.json
+# Run from game/: python3 tools/pack_guard.py -> sprites/guard/sheet.png, sprites/guard/meta.json
 import json, numpy as np
 from PIL import Image
 N = 4; BODY = 416                     # his height head to sole in sheet pixels (about 104 on screen at .25)

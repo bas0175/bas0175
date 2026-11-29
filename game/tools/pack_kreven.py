@@ -2,7 +2,7 @@
 # detail of the other characters' sheets (drawn at k = h/430 instead of h/200). Each pose is scaled so the poses
 # match (the drawings differ in scale), cropped with its bottom edge on the ground under his boots, and the light
 # ground smudges under the boots are removed (the rock chips in the strike stay).
-# Run from game3d/: python3 tools/pack_kreven.py -> sprites/kreven/sheet.png, sprites/kreven/meta.json
+# Run from game/: python3 tools/pack_kreven.py -> sprites/kreven/sheet.png, sprites/kreven/meta.json
 import json, numpy as np
 from PIL import Image
 K = .30

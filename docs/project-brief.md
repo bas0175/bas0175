@@ -36,11 +36,12 @@ Context for anyone (or any session) working on the game. The game-specific hando
 ## Direction (October 2026)
 - 2.5D confirmed (13 October 2026) after the great chamber test (`game25d/`, build in `builds/`). Visual tweaks to follow.
 - 2.5D: real 3D cave rendered with Three.js, side-on platforming unchanged, characters as 2D sprites in the 3D world. Rule: depth is scenery, never gameplay, so the game can collapse back to 2D.
+- Settled (29 November 2026): this project is 2.5D, not full 3D. Characters stay 2D sprites for now; the world is 3D, locked to 2D movement. Full 3D is for future games.
 - All sounds must be swappable, so Piece I recordings can replace the synthesized placeholders.
 - v31 is preserved untouched in `v31/`.
 
 ## Character art experiments (October 2026)
-- Tried a 3D-rigged Veyra rendered to 2D frames (`game25d/rig/`): first a stand-in built in Blender (cloth-simulated poncho), then the author's Meshy model (`rig/models/`), rigged with skirt bones for the fused poncho. The pipeline works; the result is "not quite working" yet. The author is brainstorming next steps. The v31 sprite sheet remains available (V in the chamber test).
+- Tried a 3D-rigged Veyra rendered to 2D frames (now set aside in `experiments/3d-veyra/`): first a stand-in built in Blender (cloth-simulated poncho), then the author's Meshy model (`rig/models/`), rigged with skirt bones for the fused poncho. The pipeline works; the result is "not quite working" yet. Set aside on 29 November 2026: characters stay 2D sprites.
 
 ## Full conversion (October 2026)
-- `game3d/`: the whole of v31 in 3D space with the v31 2D characters (`builds/obsidian-cycle-iii-pilgrimage-3d.html`). v31's code runs unchanged apart from hooks; the 3D world is built from its level data. G toggles back to 2D.
+- `game/` (formerly `game3d/`): the whole game in 2.5D, v31 with a 3D world behind its 2D characters (`builds/obsidian-cycle-iii-pilgrimage.html`). v31's code runs unchanged apart from hooks; the 3D world is built from its level data. G toggles back to 2D.

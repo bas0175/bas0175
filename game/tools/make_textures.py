@@ -1,6 +1,6 @@
 # Makes tileable textures from the reference paintings: crop a flat-on patch, remove the painted lighting
 # (divide by a heavy blur), set the tone, and blend with a half-shifted copy so the edges wrap without a seam.
-# Run from game3d/: python3 tools/make_textures.py
+# Run from game/: python3 tools/make_textures.py
 import numpy as np
 from PIL import Image, ImageFilter
 

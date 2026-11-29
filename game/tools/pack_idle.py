@@ -1,6 +1,6 @@
 # Pack Veyra's idle poses (sprites/idle/pose-N.png, transparent, all on one canvas at one scale) into one sheet at
 # twice the model sheet's detail (drawn at .25 instead of .5). Each pose stands on its own boots: the bottom edge is
-# the soles, the anchor is midway between the boots. Run from game3d/: python3 tools/pack_idle.py
+# the soles, the anchor is midway between the boots. Run from game/: python3 tools/pack_idle.py
 import json, numpy as np
 from PIL import Image
 N = 6; FIG_H = 352

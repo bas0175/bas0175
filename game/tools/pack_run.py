@@ -2,7 +2,7 @@
 # Every frame keeps the artist's placement: all are cropped to the union of their outlines, so she doesn't slide
 # and her head stays level; in frames 6-8 her feet are off the ground (the stride's flight), as drawn. Scaled to the model sheet's size (drawn at .5).
 # Frame 9 repeats frame 1 (the loop closing), so only frames 1-8 are packed.
-# Run from game3d/: python3 tools/pack_run.py  -> sprites/run9/sheet.png, sprites/run9/meta.json
+# Run from game/: python3 tools/pack_run.py  -> sprites/run9/sheet.png, sprites/run9/meta.json
 import json, numpy as np
 from PIL import Image
 frames = [Image.open(f'sprites/run9/frame-{i}.png').convert('RGBA') for i in range(1, 9)]

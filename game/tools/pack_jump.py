@@ -2,7 +2,7 @@
 # detail (drawn at .25). The frames were drawn with her moving through a fixed frame; the game moves her itself, so
 # each frame is cropped to her own figure: the bottom edge is her lowest point (her feet) and the anchor is the middle
 # of her body, so only the game's physics moves her. Stray specks from the cut-out are dropped.
-# Run from game3d/: python3 tools/pack_jump.py -> sprites/jump/sheet.png, sprites/jump/meta.json
+# Run from game/: python3 tools/pack_jump.py -> sprites/jump/sheet.png, sprites/jump/meta.json
 import json, numpy as np
 from collections import deque
 from PIL import Image
