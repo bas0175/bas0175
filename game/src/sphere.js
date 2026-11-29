@@ -50,7 +50,7 @@ export function buildSphere(name, S) {
       const corbel = worldUVBox(46, 60, DZ - 10); corbel.translate(endLeft ? b - 23 : a + 23, Y(LIP_Y + deck + 30), -10); list.push(corbel); };
     stub(BRIDGE_L[0], BRIDGE_L[1], false); stub(BRIDGE_R[0], BRIDGE_R[1], true);
     // fallen sections of the deck, broken and tilted on the floor (set back, so they read as scenery, not footing)
-    for (let k = 0; k < 6; k++) { const x = CX - 260 + k * 104 + R() * 30, len = 50 + R() * 70, g = worldUVBox(len, deck, 40 + R() * 50);
+    for (let k = 0; k < 6; k++) { const x = CX - 420 + k * 160 + R() * 40, len = 50 + R() * 70, g = worldUVBox(len, deck, 40 + R() * 50);
       g.rotateZ((R() - .5) * 1.1); g.rotateY((R() - .5) * .6); const fy = CY + Math.sqrt(Math.max(0, RAD * RAD - (x - CX) ** 2)) - 12; g.translate(x, Y(fy), -170 - R() * 120); list.push(g); }
     list.forEach((g, gi) => { const p = g.attributes.position, col = []; for (let i = 0; i < p.count; i++) { const n = .8 + .25 * (N.fbm(p.getX(i) * .02, p.getY(i) * .02, p.getZ(i) * .02 + gi, 3) * .5 + .5); col.push(.62 * n, .68 * n, .72 * n); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); });
     const m = new THREE.Mesh(mergeSafe(list), cutStoneMat); G.add(m); }
@@ -71,12 +71,12 @@ export function buildSphere(name, S) {
 
   // light: a crack in the roof above the boulders, a soft beam through it, the passages' cold breath, a low glow in the bowl
   addLight(w, { kind: 'spot', x: S.crackX, y: Y(CY - RAD - 200), z: 120, ty: Y(CY - 60), color: 0xcfe3ee, dist: 1500, decay: 1.4, angle: .42, weight: 3, I: () => 9e4 });
-  { const g = new THREE.CylinderGeometry(26, 150, 820, 24, 1, true); g.translate(0, -410, 0);
+  { const g = new THREE.CylinderGeometry(30, 210, 1200, 24, 1, true); g.translate(0, -600, 0);
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
       fragmentShader: 'varying vec2 vUv;void main(){float e=smoothstep(0.0,0.5,vUv.x)*smoothstep(1.0,0.5,vUv.x);float v=smoothstep(0.0,0.6,vUv.y);gl_FragColor=vec4(vec3(0.66,0.82,0.9)*e*e*v*0.08,1.0);}' });
     const m = new THREE.Mesh(g, mat); m.position.set(S.crackX, Y(CY - RAD - 20), -80); m.rotation.z = .03; G.add(m); }
-  addLight(w, { kind: 'point', x: CX, y: Y(CY + 150), z: 180, color: 0x8fb4c8, dist: 1100, decay: 1.2, weight: 2, I: () => 9000 });
+  addLight(w, { kind: 'point', x: CX, y: Y(CY + 150), z: 180, color: 0x8fb4c8, dist: 1500, decay: 1.2, weight: 2, I: () => 9000 });
   [X0 + 120, X1 - 120].forEach(x => addLight(w, { kind: 'point', x, y: Y(LIP_Y - 80), z: -60, color: 0x9cc8dc, dist: 700, decay: 1.4, weight: 1.5, I: () => 9000 }));
   return w;
 }
