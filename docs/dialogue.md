@@ -123,6 +123,18 @@ To add, remove or move a line, write a note next to it in [square brackets] and 
 [C018] Saved to a file.
 [C019] Three falls. You go back a little way, the light still with you.
 [C020] Three falls. You wake by the fallen stone. Go home and tell your father.
+[C021] An old bridge once crossed here.
+[C022] The round hall again. The fallen stone still makes a way up.
+[C023] The way on is high on the far side, past the broken bridge.
+[C024] The hall is very still. Stomp (S), or call out (E).
+[C025] Something shifts, high in the roof.
+[C026] The fallen stone makes a way up.
+[C027] The stone came down on her. She wakes in the passage above.
+[C028] Out of the round hall. The deep ways go on, west.
+
+## The father's map (notes)
+
+[M001] The old bridge. Cross it.
 
 ## Prompts (the bottom line while playing)
 

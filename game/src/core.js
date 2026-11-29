@@ -86,14 +86,16 @@ export function frame(o) {
   for (const k in C.worlds) C.worlds[k].group.visible = C.worlds[k].fg.visible = C.worlds[k] === w;
   C.active = w;
   // camera: v31's view of 960 x 540, centred, looking straight at z = 0
-  const cx = o.camX + VW / 2 + (o.shake ? o.shake[0] : 0), cy = w.mapY(o.camY + VH / 2) - (o.shake ? o.shake[1] : 0);
+  // o.zoom < 1 pulls the camera straight back (the sphere room shows the whole chamber); v31 scales its 2D layer to match
+  const z = o.zoom || 1, cx = o.camX + VW / 2 / z + (o.shake ? o.shake[0] : 0), cy = w.mapY(o.camY + VH / 2 / z) - (o.shake ? o.shake[1] : 0);
   if (w.cam) { C.camera.position.copy(w.cam.pos); C.camera.lookAt(w.cam.look); }   // a fixed view (Torven's house)
-  else { C.camera.position.set(cx, cy, DIST); C.camera.lookAt(cx, cy, 0); }
+  else { C.camera.position.set(cx, cy, DIST / z); C.camera.lookAt(cx, cy, 0); }
+  for (const f of [C.scene.fog, C.fg && C.fg.scene.fog]) if (f) { f.near = DIST / z + 200; f.far = DIST / z + 2600; }
   C.camera.updateProjectionMatrix();
   C.hemi.intensity = w.ambient ?? 1.25; C.key.intensity = w.keyI ?? .7;   // a world can set its own fill (the house is lit by its orbs)
   C.key.position.set(cx - 300, cy + 900, 1100); C.key.target.position.set(cx, cy, 0);
   // lights: give the pool to the strongest sources near the view
-  const lo = o.camX - 500, hi = o.camX + VW + 500;
+  const lo = o.camX - 500, hi = o.camX + VW / z + 500;
   const cand = { point: [], spot: [] };
   for (const L of w.lights) { if (L.x < lo || L.x > hi) continue; const I = L.I(o.t, o); if (I <= 0) continue; cand[L.kind].push({ L, I }); }
   for (const kind of ['point', 'spot']) {

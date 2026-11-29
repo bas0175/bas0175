@@ -13,6 +13,7 @@ The full game: v31 with its world drawn in 3D behind the 2D characters. Characte
 - `src/horizontal.js`: the east road and the deep ways from v31's data: cave shell with chasms between floors, masonry back walls outside the caves, ledges, columns, shelves, rocks, stalagmites, low roofs, waystones, lamps, light wells (their brightness follows v31's `shaftI`), waterfalls, crystals, mist, and the outpost, gates, lintels and altar.
 - `src/grove.js`: the chamber of living light, from v31's grove data; the bell's wave follows v31's `bell.t0`.
 - `src/vertical.js`: the descent and the shaft.
+- `src/sphere.js`: the round hall in the deep ways (a fallen bridge, a sphere-shaped chamber, boulders that come down as steps). Its gameplay is `SPHERE` in `pilgrimage.html`.
 - `src/materials.js`: procedural textures and shared materials.
 
 ## Build

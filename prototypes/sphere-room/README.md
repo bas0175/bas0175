@@ -1,6 +1,6 @@
 # Prototype: the sphere room
 
-A standalone test of a puzzle space for the deep ways. Not part of the game yet.
+A standalone test of a puzzle space for the deep ways. Now in the game as the round hall (`game/src/sphere.js`, `SPHERE` in `game/pilgrimage.html`); this prototype is kept for reference.
 
 She walks east along a passage and drops into a great round chamber, as if into a sphere entered two thirds of the way up. The way on is a passage high on the far side, out of reach. Stomping (**S**) or calling out (**E**) shakes boulders wedged in the roof: each time they sag and dust falls. On the third or fourth time (chosen at random each try) they come down and settle as steps on the far side. She climbs them, jumps, and pulls herself up into the passage out.
 
