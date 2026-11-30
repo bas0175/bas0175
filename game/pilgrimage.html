@@ -268,7 +268,7 @@ const E_WATERFALLS=[{x:1152,w:30,spill:true},{x:3195,w:36}];   // the first is t
 const E_FLOORS=[[-200,1150],[1260,1560],[1720,2000],[2560,3150],[3300,3420],[3900,4900],[5070,5880],[6560,5480+CV],[5570+CV,5900+CV],[5990+CV,6260+CV],[6350+CV,12500]];   // gaps are crevasses
 const E_ROCKS=[{x:1400,y:GROUND-90,w:62,h:90},{x:3030,y:GROUND-70,w:50,h:70},{x:4060+CV,y:GROUND-96,w:60,h:96},{x:5720+CV,y:GROUND-80,w:54,h:80},{x:6110+CV,y:GROUND-92,w:60,h:92}];
 const ALTAR={x:5920+RD,y:GROUND-36,w:64,h:36},FATHER_X=470,SHELF_X=330;   // the shelf with the cycle marks and the lights brought home, left of the outpost fall
-const E_LAMPS=[160,880,4950+CV,6510+CV,4460+RD,4720+RD,5440+RD,5800+RD];
+const E_LAMPS=[405,880,4950+CV,6510+CV,4460+RD,4720+RD,5440+RD,5800+RD];
 const LIVES=3;
 // each drifts along x0..x1 and rises and dips (y +/- amp); when it rises you can pass beneath it
 const E_CREATURES=[{x0:2690,x1:3110,y:290,amp:85,sp:.42,ph:0},{x0:5950,x1:6300,y:120,amp:66,sp:.5,ph:1.3},{x0:8790,x1:9430,y:290,amp:85,sp:.45,ph:2.2}];
@@ -698,7 +698,7 @@ const uiCanvas=document.getElementById('ui'),uiCtx=uiCanvas.getContext('2d');   
 // The 3D view (World3D) draws the world behind this canvas; this canvas keeps the characters, props and interface. G switches back to v31's 2D drawing.
 const glCanvas=document.getElementById('gl'),glFg=document.getElementById('glfg');if(!(window.World3D&&World3D.init(glCanvas,glFg)))document.getElementById('errBox').hidden=false,document.getElementById('errBox').textContent='This game needs WebGL, which this browser has turned off or does not support. Try a current Chrome, Edge, Firefox or Safari with hardware acceleration on.';
 function load3D(name){if(!window.World3D||!World3D.ready())return;const D=name==='east'?EAST:WEST_DATA;World3D.load(name,D,name!=='east'?{}:{east:{altar:ALTAR,shelfX:SHELF_X,
-  arches:[[40,150],[700,110]],walls:[[1180+BX,1010],[4010+RD,480]],gateInscr:[3930+RD,560],circle:CIRCLE,bellZone:[1100+BX,1180+BX+1010],gateZone:[3900+RD,4520+RD],rubble:RUBBLE,halls:[[4690+RD,124,206],[5370+RD,146,226]],gallery:[5000+RD,150,250,96],stream:[560,1150],
+  arches:[[40,150],[700,110]],deepDoor:true,walls:[[1180+BX,1010],[4010+RD,480]],gateInscr:[3930+RD,560],circle:CIRCLE,bellZone:[1100+BX,1180+BX+1010],gateZone:[3900+RD,4520+RD],rubble:RUBBLE,halls:[[4690+RD,124,206],[5370+RD,146,226]],gallery:[5000+RD,150,250,96],stream:[560,1150],
   lintels:[[DOOR1.x+DOOR1.w/2,DOOR1.y],[DOOR1W.x+DOOR1W.w/2,DOOR1W.y],[DOORG.x+DOORG.w/2,DOORG.y],[DOOR2.x+DOOR2.w/2,DOOR2.y]]}});}
 let SHK=null;
 // the camera leads the way she faces: she sits 42% from the left walking east, 58% walking west, so she sees as far ahead either way
@@ -960,16 +960,16 @@ const DESCENT=(()=>{const R=mulberry32(7373),Wd=640,ledges=[],n=17;let y=320,sid
    boulders wedged in the roof; each time they sag and dust falls; on the third or fourth time they come down and settle
    as steps up to the far stub of the bridge. Standing where they land is death: she wakes in the passage above.
    Its own scene, like the shaft and the descent (state.inShaft with VS===SPHERE), in its own coordinates. */
-const SPHERE=(()=>{const CX=900,CY=600,R=570,LIP_Y=CY-R/3,dx=Math.sqrt(R*R-(LIP_Y-CY)**2),XL=CX-dx,XR=CX+dx,PASS_CEIL=LIP_Y-150;
+const SPHERE=(()=>{const CX=900,CY=600,R=570,RY=430,LIP_Y=CY-RY/3,dx=R*Math.sqrt(1-((LIP_Y-CY)/RY)**2),XL=CX-dx,XR=CX+dx,PASS_CEIL=LIP_Y-150;
   const LIPX=XL+72,BRIDGE_L=[XL-30,LIPX],BRIDGE_R=[XR-58,XR+30];   // the bridge's stubs: the far one (west) is the way out, the near one (east) is where she comes in
-  const STEPS=[{x0:841,x1:945,top:1080},{x0:731,x1:835,top:967},{x0:621,x1:725,top:827},{x0:521,x1:615,top:687},{x0:441,x1:515,top:547}];   // each a jump up from the last; the top one is a jump from the far stub's broken end
-  const bowl=x=>Math.abs(x-CX)<R?CY+Math.sqrt(R*R-(x-CX)**2):9999,ceil=x=>Math.abs(x-CX)<R?CY-Math.sqrt(R*R-(x-CX)**2):-9999;
+  const STEPS=[{x0:731,x1:835,top:921},{x0:621,x1:725,top:812},{x0:521,x1:615,top:703},{x0:441,x1:515,top:594}];   // each a jump up from the last; the top one is a jump from the far stub's broken end
+  const bowl=x=>Math.abs(x-CX)<R?CY+RY*Math.sqrt(1-((x-CX)/R)**2):9999,ceil=x=>Math.abs(x-CX)<R?CY-RY*Math.sqrt(1-((x-CX)/R)**2):-9999;
   const RB=mulberry32(4141),boulders=[];
   const mk=(x,rx,ry,step,tx,ty)=>boulders.push({x0:x,y0:ceil(x)+ry*.55,rx,ry,step,tx,ty,rot:(RB()-.5)*.6});
   STEPS.forEach((st,i)=>{const w=st.x1-st.x0,rx=w/2+6,ry=(bowl((st.x0+st.x1)/2)-st.top)/2+10,xr=CX-60-i*95;mk(xr,rx,ry,st,(st.x0+st.x1)/2,st.top+ry-4);});
   [[CX+10,52,CX+60],[CX+100,42,CX+120]].forEach(([x,r,xr])=>mk(xr,r,r*.8,null,x,bowl(x)-r*.7));
   for(let i=0;i<12;i++){const x=440+RB()*500,r=16+RB()*24,xr=440+RB()*480,under=STEPS.filter(q=>x>q.x0-10&&x<q.x1+10).map(q=>q.top+60);mk(xr,r,r*.75,null,x,Math.min(bowl(x),...under)-r*.4);}
-  return {kind:'sphere',CX,CY,R,LIP_Y,XL,XR,PASS_CEIL,LIPX,BRIDGE_L,BRIDGE_R,STEPS,boulders,bowl,ceil,X0:-260,X1:2100,crackX:CX-180,W:1960,H:900,ledges:[],solids:[],
+  return {kind:'sphere',CX,CY,R,RY,LIP_Y,XL,XR,PASS_CEIL,LIPX,BRIDGE_L,BRIDGE_R,STEPS,boulders,bowl,ceil,X0:-260,X1:2100,crackX:CX-180,W:1960,H:900,ledges:[],solids:[],
     st:null,cam:{x:0,y:0,z:1},dust:[]};})();
 function sphereReset(keepFallen){const S=SPHERE,t=nowS(),solved=keepFallen&&S.st&&S.st.fallen;
   S.st={shakes:solved?S.st.shakes:0,needed:3+(Math.random()<.5?1:0),fallen:!!solved,lastShake:-9,inside:false,idleHintAt:t+16,b:S.boulders.map(b=>({x:solved?b.tx:b.x0,y:solved?b.ty:b.y0,mx:solved?b.tx:b.x0,my:solved?b.ty:b.y0,vy:0,sag:0,wob:0,delay:0,settled:!!solved,bounce:0,rz:b.rot}))};S.dust=[];}
@@ -1017,13 +1017,13 @@ function sphereMove(dt,t){const p=player,S=SPHERE;
   if(!frozen&&!steep&&p.buf>0&&(p.onGround||p.coyote>0)){p.vy=-JUMP;p.onGround=false;p.coyote=0;p.buf=0;p.cut=false;p.takeoffAt=t;A.fire('jump',{},'player');}
   if(!p.onGround&&!keys.jump&&p.vy<-250&&!p.cut){p.vy*=.55;p.cut=true;}
   const nx=p.x+p.vx*dt,feet=p.y+p.h,ahead=nx+p.w/2+Math.sign(p.vx)*p.w/2;
-  if(p.vx&&sphereGround(ahead)<feet-42)p.vx=0;else p.x=nx;   // a wall or a high step stops her
+  if(p.vx&&sphereGround(ahead)<feet-(p.onGround?42:4))p.vx=0;else p.x=nx;   // a wall or a high step stops her; in the air, any side of a stone does
   p.x=clamp(p.x,S.X0-60,S.X1+60);
   const cx=p.x+p.w/2,g=sphereGround(cx);
   if(p.onGround){if(g>=feet-42&&g<=feet+34)p.y=g-p.h;else if(g>feet+34){p.onGround=false;p.coyote=.1;}}
   if(!p.onGround){p.vy=Math.min(p.vy+GRAV*dt,TERM);const prev=p.y+p.h;p.y+=p.vy*dt;
     const c=sphereCeil(cx);if(p.y<c){p.y=c;if(p.vy<0)p.vy=0;}
-    if(p.y+p.h>=g&&prev<=g+30){const v=p.vy;p.y=g-p.h;p.vy=0;p.onGround=true;p.landAt=t;if(v>280)A.fire('land',{v:Math.round(v)},'player');if(v>900){S.shakeT=t;S.shakeAmp=2.5;}}
+    if(p.vy>=0&&p.y+p.h>=g){const v=p.vy;   /* whatever happened, feet at or below the ground means she lands on it */p.y=g-p.h;p.vy=0;p.onGround=true;p.landAt=t;if(v>280)A.fire('land',{v:Math.round(v)},'player');if(v>900){S.shakeT=t;S.shakeAmp=2.5;}}
     if(!p.onGround&&p.vy>-320)for(const L of [{x:S.LIPX,y:S.LIP_Y,side:-1},{x:S.BRIDGE_R[0],y:S.LIP_Y,side:1}]){   // catch a stub's broken end and pull up
       if(!(L.y>p.y-46&&L.y<p.y+64&&L.y<p.y+p.h-24))continue;
       if(L.side>0&&p.face>0&&L.x>=p.x+p.w-10&&L.x<=p.x+p.w+22){p.mantle={k:0,side:1,edge:L.x,top:L.y,fx:L.x+10,fy:L.y-p.h};break;}
@@ -1032,6 +1032,7 @@ function sphereMove(dt,t){const p=player,S=SPHERE;
   if(p.onGround&&Math.abs(p.vx)>30){p.walkT+=dt*Math.abs(p.vx)/RUN;const st=Math.floor(runFrame(p)/RUN_FRAMES);if(st!==p.lastStep){p.lastStep=st;A.fire('step',{},'player');}}
 }
 function sphereWorld(dt,t){const S=SPHERE,st=S.st;
+  if(player.y>S.CY+S.RY+200&&!state.dying){Object.assign(player,{x:S.CX-player.w/2,y:S.bowl(S.CX)-player.h,vx:0,vy:0,onGround:true,mantle:null});log('sphere.rescue',{},'world');}   // a safety net: never lost under the floor
   st.b.forEach((q,i)=>{const b=S.boulders[i];
     if(!st.fallen){const w=q.wob?Math.max(0,1-(t-q.wob)/1.4):0;q.y=b.y0+q.sag;q.mx=b.x0+Math.sin(t*30)*2.5*w;q.my=q.y;q.rz=b.rot+Math.sin(t*25)*.03*w;return;}
     if(q.settled){q.mx=b.tx;q.my=b.ty;return;}
@@ -1056,8 +1057,8 @@ function sphereUpdate(dt){const t=nowS(),S=SPHERE,st=S.st,p=player;
   if(cx>S.X1-40&&p.y+p.h<=S.LIP_Y+2){exitSphere(true);return;}
   // camera: close in the passages; pulled back to the whole hall while she is in it
   const inRoom=(cx>S.LIPX&&cx<S.BRIDGE_R[0]&&p.y+p.h>S.LIP_Y+4)||!!p.mantle,c=S.cam;
-  c.z+=((inRoom?.6:1)-c.z)*Math.min(1,dt*1.6);
-  const vw=W/c.z,vh=H/c.z,fx=cx-vw*(p.face>0?.42:.58),fy=(p.mantle?p.mantle.top:p.y+p.h)-vh*.62,rx=S.CX-vw/2+(cx-S.CX)*.15,look=st.fallen&&!st.b.every(q=>q.settled)?1:clamp(1-(t-st.lastShake-1.2)/1.2,0,1),ry=lerp(Math.max(S.CY-vh/2+20,p.y+p.h-vh*.8),S.CY-S.R+30,look*(st.inside?1:0)),k=clamp((1-c.z)/.4,0,1);
+  c.z+=((inRoom?.56:1)-c.z)*Math.min(1,dt*1.6);
+  const vw=W/c.z,vh=H/c.z,fx=cx-vw*(p.face>0?.42:.58),fy=(p.mantle?p.mantle.top:p.y+p.h)-vh*.62,rx=S.CX-vw/2+(cx-S.CX)*.15,ry=S.CY-vh/2+10,k=clamp((1-c.z)/.4,0,1);
   c.x+=(lerp(fx,rx,k)-c.x)*Math.min(1,dt*3);c.y+=(lerp(fy,ry,k)-c.y)*Math.min(1,dt*3);
   setHint(t);
 }
@@ -1510,7 +1511,7 @@ function drawGuard(g,x,t){
 }
 function updateMother(dt){const m=figs.find(f=>f.mother);if(!m)return;const off=Math.abs(player.x-m.x)>W;
   let tx=120,face=1;
-  if(state.story.mapRead&&!state.story.arrived){tx=196;face=-1;}                                      // by the deep ways door, facing it
+  if(state.story.mapRead&&!state.story.arrived){tx=215;face=-1;}                                      // by the deep ways door, facing it
   else if((state.carrying||state.delivering||state.homeGlow)&&!state.story.mapGiven){tx=FATHER_X-62;face=1;}   // home again: beside her husband
   if(off){m.x=tx;m.f=face;return;}                                                                     // out of sight: she is simply there
   if(Math.abs(m.x-tx)>2){const d=Math.sign(tx-m.x);m.x+=d*Math.min(Math.abs(tx-m.x),60*dt);m.f=d;}else m.f=face;}
@@ -1694,7 +1695,8 @@ function update(dt){
     const sp=WEST_DATA.sphere;if(sp&&player.x>sp.x&&player.x<=sp.x+sp.w+8&&player.onGround&&keys.left){enterSphere();return;}
     updateGrove(t);}
   else{
-  if(state.story.mapGiven&&player.x+player.w/2<DEEP_X-6){enterWest();return;}   // into the opening
+  if(state.story.mapGiven&&player.x+player.w/2<DEEP_X-6){enterWest();return;}   // into the old door
+  if(!state.story.mapGiven&&Math.abs(player.x+player.w/2-DEEP_X)<50&&!state.cpHome.oldDoor){state.cpHome.oldDoor=1;caption('An old door, down into the deep ways. No one goes that way now.',5);}
   if(state.loop===3&&!state.story.rumbled&&!state.carrying&&player.x>CAVE[0]-20&&player.x<RUBBLE.x-300){   // the roof comes down out of sight, ahead
     state.story.rumbled=1;state.rumbleT=nowS();A.fire('cave.rumble',{x:RUBBLE.x},'world');}
   if(state.loop===3&&!state.story.collapseSeen&&!state.carrying&&player.x>RUBBLE.x-170&&player.x<RUBBLE.x){state.story.collapseSeen=1;
@@ -1797,7 +1799,7 @@ function drawCaveDark(t){
 // Doorways between the worlds: behind the outpost (opens with the map), at the far end of the deep ways, and the alcove's back wall.
 // The way into the deep ways: a rough opening in old cave rock carved with inscriptions, behind the outpost. Drawn in two
 // layers (the dark inside before her, the rock rim after her) so she walks into it.
-const DEEP_X=70;
+const DEEP_X=115;   // the centre of the old arched door at the outpost's west end
 const DEEP=(()=>{const R=mulberry32(808),rim=[],hole=[];
   for(let k=0;k<=24;k++){const a=Math.PI*k/24;rim.push([Math.cos(a)*(102+R()*16),-Math.sin(a)*(232+R()*18)]);}
   for(let k=0;k<=18;k++){const a=Math.PI*k/18;hole.push([Math.cos(a)*(36+R()*6),-Math.sin(a)*(176+R()*10)]);}
@@ -1826,7 +1828,7 @@ function deepDoorFront(){if(WORLD!=='east'||!state.story.mapGiven||state.story.a
 function drawWays(){
   const arch=(x,open)=>{const sx=x-camX;if(sx<-120||sx>W+120)return;ctx.fillStyle=open?'#000':'#03080c';ctx.beginPath();ctx.moveTo(sx-30,GROUND);ctx.lineTo(sx-30,GROUND-120);
     ctx.quadraticCurveTo(sx-30,GROUND-170,sx,GROUND-172);ctx.quadraticCurveTo(sx+30,GROUND-170,sx+30,GROUND-120);ctx.lineTo(sx+30,GROUND);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(90,135,160,.35)';ctx.lineWidth=1.4;ctx.stroke();};
-  if(WORLD==='east'){if(state.story.mapGiven&&!state.story.arrived)deepDoor(DEEP_X);if(state.story.arrived)arch(WORLD_W-50,true);}
+  if(WORLD==='east'){if(state.story.arrived)arch(WORLD_W-50,true);}
   else{arch(50,true);arch(WORLD_W-50,true);}
 }
 function drawRubble(t){
@@ -2102,7 +2104,7 @@ function render(){
   drawFigures(t);
   if(WORLD==='east'){drawDoor(DOOR1,state.lift1);drawDoor(DOOR1W,state.liftW);drawDoor(DOORG,state.liftG);drawDoor(DOOR2,state.lift2);drawCircle(t);drawScore(t);drawShards(t);
     stones.forEach(s=>drawStone(s,t));}
-  drawCreatures(t);drawGlowLizards(t);drawCarryHalo(t);drawHomeGlow();drawPlayer();deepDoorFront();if(state.carrying&&!state.inShaft)shard(player.x+player.w/2+player.face*14-camX,player.y+player.h-46+Math.sin(t*3)*1.2,1.35,1);drawDelivery(t);drawSung(t);
+  drawCreatures(t);drawGlowLizards(t);drawCarryHalo(t);drawHomeGlow();drawPlayer();if(state.carrying&&!state.inShaft)shard(player.x+player.w/2+player.face*14-camX,player.y+player.h-46+Math.sin(t*3)*1.2,1.35,1);drawDelivery(t);drawSung(t);
   drawCaveDark(t);drawCat(t);
   if(WORLD==='west'){drawWallMass();drawWallMass(WEST_DATA.sphere);drawSphereMouths();if(WEST_DATA.barrier&&player.x+player.w/2>WEST_DATA.barrier.x)drawShaftMouth(t);}
   ctx.restore();

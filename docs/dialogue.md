@@ -131,6 +131,7 @@ To add, remove or move a line, write a note next to it in [square brackets] and 
 [C026] The fallen stone makes a way up.
 [C027] The stone came down on her. She wakes in the passage above.
 [C028] Out of the round hall. The deep ways go on, west.
+[C029] An old door, down into the deep ways. No one goes that way now.
 
 ## The father's map (notes)
 

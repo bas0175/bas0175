@@ -258,11 +258,16 @@ export function buildHorizontal(name, D, X) {
       const wg = new THREE.ExtrudeGeometry(wall, { depth: 60, bevelEnabled: false, curveSegments: 10 }); wg.translate(0, 0, -230);
       { const uv = wg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 160, uv.getY(i) / 160); }
       list.push(wg);
-      const frameMat = masonryMat(1, 0xc8d4dc), inner = [], lampOrb = new THREE.MeshStandardMaterial({ color: 0xfff1da, emissive: 0xffd9a8, emissiveIntensity: 1.5, roughness: .4 });
+      const frameMat = masonryMat(1, 0xc8d4dc), oldFrameMat = masonryMat(1, 0x6f7c86), inner = [], lampOrb = new THREE.MeshStandardMaterial({ color: 0xfff1da, emissive: 0xffd9a8, emissiveIntensity: 1.5, roughness: .4 });
       const box = (w2, h2, d2, x, y, z) => { const g = worldUVBox(w2, h2, d2); g.translate(x, y, z); inner.push(g); };
       // behind each doorway, rooms running back into the rock: a passage, a side door, and in two of them a lamp
       E.arches.forEach(([x, aw], i) => {
         const hh = 110, top = hh + aw * .45, L = [300, 240, 330][i % 3], z0 = -230, cx = x + aw / 2;
+        if (i === 0 && E.deepDoor) {   // the old door to the deep ways: no room behind it, a stair going down into the dark
+          const D2 = 640; box(30, top + 260, D2, x - 15, (top - 220) / 2, z0 - D2 / 2); box(30, top + 260, D2, x + aw + 15, (top - 220) / 2, z0 - D2 / 2); box(aw + 60, 30, D2, cx, top + 25, z0 - D2 / 2);
+          for (let k = 0; k < 12; k++) box(aw + 30, 12, 54, cx, -6 - k * 20, z0 - 27 - k * 52);
+          addLight(w, { kind: 'point', x: cx, y: -60, z: z0 - 260, color: 0x6fa8c8, dist: 520, decay: 1.4, weight: .8, I: () => 1600 });
+          return; }
         box(aw + 60, 8, L, cx, -4, z0 - L / 2); box(30, top + 40, L, x - 15, (top + 40) / 2, z0 - L / 2); box(30, top + 40, L, x + aw + 15, (top + 40) / 2, z0 - L / 2);
         box(aw + 60, 30, L, cx, top + 25, z0 - L / 2); box(aw + 60, top + 40, 30, cx, (top + 40) / 2, z0 - L - 15);
         box(aw * .45, hh * .9, 12, x + aw * (i % 2 ? .75 : .25), hh * .45, z0 - L * .6);   // a doorway further in, half in shadow
@@ -280,7 +285,14 @@ export function buildHorizontal(name, D, X) {
       G.add(new THREE.Mesh(mergeSafe(inner), masonryMat(0, 0x8a98a4)));
       E.arches.forEach(([x, aw]) => { const s = new THREE.Shape(), hh = 110, top = hh + aw * .45; s.moveTo(0, 0); s.lineTo(0, hh); s.quadraticCurveTo(0, top, aw / 2, top); s.quadraticCurveTo(aw, top, aw, hh); s.lineTo(aw, 0); s.closePath();
         const path = new THREE.CurvePath(); path.add(new THREE.LineCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, hh, 0))); path.add(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, hh, 0), new THREE.Vector3(0, top, 0), new THREE.Vector3(aw / 2, top, 0))); path.add(new THREE.QuadraticBezierCurve3(new THREE.Vector3(aw / 2, top, 0), new THREE.Vector3(aw, top, 0), new THREE.Vector3(aw, hh, 0))); path.add(new THREE.LineCurve3(new THREE.Vector3(aw, hh, 0), new THREE.Vector3(aw, 0, 0)));
-        const f = new THREE.Mesh(new THREE.TubeGeometry(path, 40, 7, 6), frameMat); f.position.set(x, 0, -166); G.add(f); });
+        const old = E.deepDoor && x === E.arches[0][0];
+        const f = new THREE.Mesh(new THREE.TubeGeometry(path, 40, old ? 8 : 7, 6), old ? oldFrameMat : frameMat); f.position.set(x, 0, -166); G.add(f);
+        if (old) {   // age: a worn, darker frame, chunks broken out of it lying at its foot, the wall stained around it
+          const p = f.geometry.attributes.position; for (let k = 0; k < p.count; k++) { const n = N(p.getX(k) * .08, p.getY(k) * .08, 6); if (n > .25) p.setXYZ(k, p.getX(k) * .97, p.getY(k), p.getZ(k) - n * 6); } f.geometry.computeVertexNormals();
+          const R3 = mulberry32(919), bits = [];
+          for (let k = 0; k < 7; k++) { const g = worldUVBox(8 + R3() * 14, 6 + R3() * 10, 8 + R3() * 12); g.rotateY(R3() * 3); g.rotateZ((R3() - .5) * .8); g.translate(x - 20 + R3() * (aw + 40), 4, -150 + R3() * 50); bits.push(g); }
+          G.add(new THREE.Mesh(mergeSafe(bits), oldFrameMat));
+          const stain = new THREE.Mesh(new THREE.PlaneGeometry(aw + 120, top + 90), new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: .55, depthWrite: false })); stain.position.set(x + aw / 2, top / 2 + 10, -168); G.add(stain); } });
       const sh = worldUVBox(80, 10, 50); sh.translate(E.shelfX, Y(334), -40); list.push(sh); }
     // inscription walls behind the bell gate and the Assembly gate
     const panelTex = (w2, h2) => { const t = new THREE.TextureLoader().load(TEX.INS_URL); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w2 / 300, h2 / 340); t.anisotropy = 8; return t; };
